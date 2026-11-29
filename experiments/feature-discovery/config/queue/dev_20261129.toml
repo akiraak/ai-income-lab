@@ -1,0 +1,10 @@
+# ⚠ 開発ループ（2026-11-29 ステージ 2）。レジストリ 20261129-corr-regime-cluster ／ 20261129-horizon-slope-centered ／ 20261128-hindsight-path-label。
+#    回すと決めたのは結果を見る前（registered_at 2026-11-29 01:02 PST ／ 01:01 PST ／ 2026-11-28 01:02 PST）。
+#    数: CR1 × k 3 ／ 5 ／ 8 × θ 50 ＝ 3 ／ H6 × θ 50 ／ 55 ／ 60 ＝ 3 ／ OP1 × 罰 5 ／ 100bp × θ 50 ／ 55 ／ 60 ＝ 6（計 12 ＝ 1 晩の上限）。
+#    テーブルは作り直さない（features_from = own_2018 ／ trade_own_fwdmulti_a ／ own_2018）。
+experiments = ["dev_corr_regime_cluster", "dev_horizon_slope_centered", "dev_hindsight_path_label"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 3600     # 見積り 約 1〜2 分 ＋ 約 1 分 ＋ 約 2〜3 分【推測。OP1 は経路の動的計画法（Python のループ）を fold ごとに 銘柄 × 日 ≈ 10 万回 × 4〜6 回 ＋ Ridge 1 本】

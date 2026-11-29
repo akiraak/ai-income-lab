@@ -1,0 +1,43 @@
+# ⚠ **開発ループのレジストリ `20261128-hindsight-path-label`（参考あり・枠の外）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261128-hindsight-path-label.toml`）。
+#    dev_corr_regime_cluster（＝ trade_own_ridge_a と同じ own_2018 の表・同じ分割点）の写し。違いは検知器と基準線だけ: 訓練分割の中で銘柄ごとに
+#    「後から見て最適だった持つ／休むの経路」（切り替え 1 回の罰 5bp ／ 100bp・動的計画法）を作り、その状態を own 35 列 × Ridge で当てる OP1 2 本
+#    （ail/ideas/i20261128_hindsight_path_label.py）× θ 50 ／ 55 ／ 60 ＝ 6 検証。基準線（数えない）＝ 経路と同じ平均滞在の乱数の局面 2 本。
+#    対の相手 ＝ trade_own_ridge_a（素の own × Ridge・同じ表・同じ切れ目）。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-11-28 01:02 PST）**。
+name = "dev_hindsight_path_label"
+dataset = "daily"
+horizon = 1
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ 表は作り直さず own_2018 のものを読む（13-8。trade_own_ridge_a と同じ表）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = [
+  "OP1 後から見て最適な持つ／休むの経路を当てる（own・学習・罰5bp）",
+  "OP1 後から見て最適な持つ／休むの経路を当てる（own・学習・罰100bp）",
+]
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号", "経路と同じ滞在の乱数の局面（罰5bp）", "経路と同じ滞在の乱数の局面（罰100bp）"]
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

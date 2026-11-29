@@ -1,0 +1,25 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261129-centered-gate-long1995"
+date = "2026-11-29"
+title = "土台差のゲート（先 10 ／ 20 日）を 1995 年からの長い表に当てる"
+kind = "検証方式"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-opus-5-5", cost_usd = 1.912, turns = 8, source = "reference", refs = ["horizon-roles-trader.md §8（土台差）", "horizon-roles-trader.md §9-1〜§9-3（基準線「弱い相場は休む」・乱択ゲートとの差）", "ledger.md §0"] }
+question = "2018 年からの表では、土台差のゲートの休む日は「同じ保有日率の乱択」と区別がつかなかった。2000〜2002 年と 2008 年の下げを含む 1995 年からの長い表（74 本・fold 1 本 ≈ 6 年）では、休む日が下げの区間に重なるか。"
+structure = "既存の登録名 `H1 先10日ゲート（全列・学習・土台差）`・`H3 先20日ゲート（全列・学習・土台差）`（rules.md 25-7）を、変えずに 1995 年からの表（F1-7 ／ F2-2 の行と同じ集合・`features_from` で借りる）× own の列 × Ridge で回す。2018 年からの表の行（`trade_own_fwdmulti_c`）との違いは識別項目の「期間」（データの開始日）だけ。π は fold ごとに訓練の上がる割合（25-7 のまま）・θ は 50 ／ 55 ／ 60 の 3 水準。基準線「弱い相場は休む（先10日 ／ 先20日・直近252日）」と同じ保有日率の乱択ゲート（checks の random_gate）を横に並べる（数えない）。leak 対照を 1 本。"
+n_trials_planned = 6
+key_shape = ["own.h1-gate10-centered.ridge.shared", "own.h3-gate20-centered.ridge.shared"]
+failure_modes = ["長い表の訓練の上がる割合 π が 1990 年代の上げ相場に引っ張られ、後の fold でほぼ毎日休む（2018 年の表の sim9 と同じ端）", "fold が 6 年と長いので 1 回の急落の避け方が平均を決め、符号はそろっても 1 fold が作る（切れ目に依る）", "74 本のうち 1995 年からある銘柄に偏る生存バイアスで B&H 自体が高く、休む形は届かない"]
+prediction = "上乗せの平均は負（休んだ日の取り逃しが下げを避けた分を上回る）。fold の符号は割れ、2000〜2003 年と 2008 年を含む fold だけが正になる。同じ保有日率の乱択ゲートとの差は |t| < 2。leak は跳ねる。"
+effort = "小"
+measurable = "測れる: fold 1 本が約 6 年なので B&H の純利は数千 bp/fold で、下げの区間（2001・2008）を避けるか避けないかの差は数千 bp/fold の級になる。乱択ゲートとの差は同じ fold の中の対なので、保有日率の違いを取り除いた形で読める。"
+touches = "新しいモジュールだけ"
+status = "登録"
+frame = "内"
+p_hold = 0.3
+p_positive = 0.4
+learn_if_null = "長い下げを含む表でも乱択ゲートと区別がつかなければ、「土台差の休む日は時期の情報ではなく持つ量の違い」という 2018 年の表の読みが表の短さのせいではないと分かる。次は「土台差」を読み手として使うのをやめ、休む日を決める入力そのもの（own 以外の層）を変える。"
+needed_effect = "保留以上には 5 fold の上乗せの平均 > 0 が要る ＝ 休む日の取り逃し（2018 年の表で 585〜878 bp/fold・6 年の fold ならその約 3.5 倍）を超えて、下げの区間を避けた分が平均で正になる必要がある。§2 の「局面を完全に読めた場合」の損益分岐は k ≈ 3.4〜5.1 bp/日。own × Ridge の読み手は続く局面をほとんど写さない（相関 0.03〜0.12）ので、届くのは 2008 年級の下げが 1 つの fold に入る場合だけと見込む。"
+registered_at = "2026-11-29 01:01 PST"
+reference_mode = "当てる"
+notes = "段 1 の出力の key_shape の原文: own.h1-gate10-centered.ridge.shared@θ ／ own.h3-gate20-centered.ridge.shared@θ（期間 1995・既存の 2018 年の行とは期間で別の識別項目） ／ 段 2 1 回目: 出力に experiments が無い"
+build_attempts = 1

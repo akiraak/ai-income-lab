@@ -13,7 +13,7 @@ prediction = "6 行のうち保留が 0〜1 行・採る 0。罰 100bp の行は
 effort = "中"
 measurable = "測れる: 持つ日を変える形なので bp/fold の上乗せで読め、§2 の「完全に読めた場合」の実測（損益分岐 k ≈ 3.4〜5.1 bp/日）と、併記の「当てた状態どうしの日次リターンの差」を同じ単位で並べられる"
 touches = "新しいモジュールだけ"
-status = "登録"
+status = "回した"
 frame = "外"
 p_hold = 0.3
 p_positive = 0.55
@@ -22,4 +22,6 @@ needed_effect = "保留以上には、当てた「持つ」の日と「休む」
 registered_at = "2026-11-28 01:02 PST"
 reference_mode = "避ける"
 notes = "段 1 の出力の key_shape の原文: own.opt-path-c5.ridge.shared@θ ／ own.opt-path-c100.ridge.shared@θ（θ 50 ／ 55 ／ 60。登録名「OP1 後から見て最適な持つ／休むの経路を当てる（own・学習・罰5bp ／ 罰100bp）」・基準線「経路と同じ滞在の乱数の局面」＝ rand-opt-path-c5 ／ rand-opt-path-c100） ／ 段 2 1 回目: 出力に experiments が無い（s). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.\",\"type\":\"result\",\"duration_ms\":）"
-build_attempts = 1
+runs = ["2026-11-29T01-17-01_dev_hindsight_path_label"]
+build_attempts = 2
+experiments = ["dev_hindsight_path_label"]

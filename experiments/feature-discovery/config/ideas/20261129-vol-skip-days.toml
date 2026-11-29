@@ -1,0 +1,22 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261129-vol-skip-days"
+date = "2026-11-29"
+title = "値動きの大きさを当てて、荒れる日だけ休む"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.66, turns = 1, source = "independent", refs = [] }
+question = "翌日の方向ではなく翌 5 日の実現ボラティリティの順位を当て、予測が上位の日だけ現金にして、残りの日は持ち続けると、B&H との差はどう出るか。"
+structure = "ラベル口 label = \"fwd_vol5_rank\"（先 5 日の |y| の和の断面順位。訓練分割だけで作る）を足す。買い% の代わりに『休む%』を出し、休む日の割合の種類を 3 水準（上位 5% ／ 10% ／ 20%）として事前固定し、θ の 3 水準に対応させる。それ以外の日は全銘柄を等加重で持つ。シミュレーターと費用 5bp は既存のまま。"
+n_trials_planned = 3
+key_shape = ["own.vol-skip.ridge.shared"]
+failure_modes = ["ボラは当たるが、荒れる日の平均リターンが正なので休むと上げを取り逃す", "休む日が下げの局面に固まって、1 つの fold だけが平均を作る", "休む日と戻る日の入れ替えで費用が上乗せを超える"]
+prediction = "上乗せは 0 の周りで、fold は 2020 年春と 2022 年を含む fold だけが正。leak（未来の |y| の列）では休む日がほぼ完全に下げの日に当たり、上乗せが数百 bp/fold 跳ねる。"
+effort = "中"
+measurable = "測れる: 持つ日が 8〜9 割なので B&H に近く、休む日のリターン差が数百 bp/fold に出れば fold の符号で見える"
+touches = "共有の経路: ail/validation（ラベル口）・cli/run.py（休む% の読み方）"
+status = "共有コード変更"
+frame = "外"
+p_hold = 0.3
+p_positive = 0.4
+learn_if_null = "ボラの予測は当たっていても『荒れる日に休む』ことが B&H に勝つ材料にならないと分かる。次は休む日を荒れる日ではなく、ボラ予測が上がり始めた日（変化）に替える。"
+needed_effect = "休む日の平均リターンが持つ日より約 10〜20 bp/日 低い必要がある（休む 10% の日で約 300 bp/fold 相当）。§2 の『完全に読めた局面』の損益分岐 3.4〜5.1 bp/日 より厳しく、荒れる日に下げが集中するときだけ届く見込み。"
+notes = "段 1 の出力の key_shape の原文: own.vol-skip.ridge.shared@θ（θ ＝ 休む割合 5 ／ 10 ／ 20%）"

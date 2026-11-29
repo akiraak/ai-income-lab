@@ -1,0 +1,46 @@
+# ⚠ **開発ループのレジストリ `20261129-horizon-slope-centered`（参考あり・組み合わせる）の単体**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261129-horizon-slope-centered.toml`）。
+#    `trade_own_fwdmulti_c` との違い: 検知器を H6（先 40 日と先 5 日の土台差の開き ＝ `ail/ideas/i20261129_horizon_slope_centered.py`）1 本にし、基準線を元の 2 本に戻しただけ。
+# ⚠ **表は `trade_own_fwdmulti_a` を `features_from` で借りる**（13-8）。θ 3 水準 ＝ 3 検証。⚠ **回すと決めたのは結果を見る前（登録 2026-11-29 01:01 PST）**。
+#    対の相手 ＝ `trade_own_fwdmulti_c` の H4 土台差・H2 土台差（同じ表・同じ切れ目）。
+name = "dev_horizon_slope_centered"
+dataset = "daily"
+horizon = 1                    # ⚠ 損益のラベルは 1 日のまま
+cost_bp = 5.0
+features_from = "trade_own_fwdmulti_a"   # ⚠ 表は作り直さない（13-8）
+start_date = "2018-01-31"
+
+feature_layers = ["own", "trend"]   # ⚠ 元の表と同じ（trend 層は読まない ＝ fwd_columns = own）
+label_scales = [5, 10, 20, 40]      # ⚠ 元の表と同じ
+targets = "all"
+
+horizon_min = 86400.0          # ⚠ 元の表と同じパージ（60 日 × 1440 分）
+bar_minutes = 1440.0
+
+detectors = [
+  "H6 先40日と先5日の土台差の開き（全列・学習）",   # レジストリ 20261129-horizon-slope-centered（ail/ideas）
+]
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[model_args]
+fwd_columns = "own"            # ⚠ own 35 列だけ（25-1 の 2）
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）
+form = "shared"
+
+[validation]
+split = "walk_forward_dates"
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+trend_windows = [20]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

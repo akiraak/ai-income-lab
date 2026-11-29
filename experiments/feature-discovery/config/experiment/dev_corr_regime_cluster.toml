@@ -1,0 +1,45 @@
+# ⚠ **開発ループのレジストリ `20261129-corr-regime-cluster`（参考なし・枠の外）**（rules.md 31 章・記録 dev-loop.md・事前固定はレジストリ）。
+#    dev_unsup_regime_cluster（＝ trade_own_ridge_a と同じ own_2018 の表・同じ分割点）の写し。違いは検知器だけ: 63 本の直近 20 日の相関行列の形
+#    （平均相関・第 1 固有値の寄与率・その 20 日変化）を訓練分割の日だけで k-means（3 ／ 5 ／ 8 個・ラベルを見ない）に分け、
+#    クラスタごとの訓練分割の翌日平均リターンの符号で買い% を 100 ／ 0 にする規則 CR1（較正なし・学習器なし・全銘柄で同じ値。
+#    ail/ideas/i20261129_corr_regime_cluster.py）× θ 50 ＝ 3 検証（買い% が 100 ／ 0 なので θ は 1 水準 ＝ レジストリの n_trials_planned 3）。
+#    ⚠ model の Ridge は識別項目の綴りのためだけ（CR1 は呼ばない）。レジストリの key_shape の入力データ「corr」・学習器「rule」は綴りが無いので、
+#    名前は own.corr-cluster-k3.ridge.shared@50 ／ …k5… ／ …k8… になる。
+#    ⚠ structure の「新しい層 corr_」は、指標が日ごとに 1 つで全銘柄に同じ値 ＝ 表に列を足さずに検知器の中で作る（表は作り直さない）。
+#    leak 対照は queue の leak = true（LEAK_ 列の断面平均を 4 本目の指標に足す）。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-11-29 01:02 PST）**。
+name = "dev_corr_regime_cluster"
+dataset = "daily"
+horizon = 1
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ 表は作り直さず own_2018 のものを読む（13-8。trade_own_ridge_a と同じ表）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = ["CR1 相関の形の局面のクラスタごとの翌日平均の符号（k-means・3個）", "CR1 相関の形の局面のクラスタごとの翌日平均の符号（k-means・5個）", "CR1 相関の形の局面のクラスタごとの翌日平均の符号（k-means・8個）"]
+k = 16
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[trading]
+style = "threshold"
+thresholds = [50]              # ⚠ 事前固定。買い% が 100 ／ 0 なので 1 水準（rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

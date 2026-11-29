@@ -1,0 +1,26 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261129-corr-regime-cluster"
+date = "2026-11-29"
+title = "銘柄どうしの相関の形で局面を分けてから売買を決める"
+kind = "データ"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.66, turns = 1, source = "independent", refs = [] }
+question = "ラベルを使わずに、63 本の直近 20 日の相関行列の形（平均相関・第 1 主成分の寄与率など）で日をクラスタに分け、訓練分割でクラスタごとの平均リターンが正のクラスタの日だけ持つと、何が見えるか。"
+structure = "新しい層 corr_（直近 20 日の平均相関・第 1 固有値の寄与率・その 20 日変化の 3 列。全銘柄に共通）を ail/ideas/ に足す。訓練分割だけで k-means を fit し、クラスタ数の種類 3 水準（k ＝ 3 ／ 5 ／ 8）を事前固定。各クラスタの訓練分割での平均翌日リターンの符号で 買い% を 100 ／ 0 にする（学習器を通さない）。"
+n_trials_planned = 3
+key_shape = ["corr.cluster-k<k>.rule.shared"]
+failure_modes = ["訓練分割の正のクラスタが評価期間で入れ替わる（局面の意味が時代で変わる）", "ほぼ全部の日が正のクラスタに入り B&H と同じになる", "クラスタの割り当てが日ごとにぶれて往復の費用がかさむ"]
+prediction = "k が大きいほど持つ日の割合が下がり、上げ相場の fold で負ける。上乗せは 3 本とも 0 の周りかやや負。leak（翌日リターンを 1 列混ぜる）では k 8 が最も跳ねる。"
+effort = "小"
+measurable = "測れる: 局面が何十日も続く形なので、§2 の『続く信号』の損益分岐（3.4〜5.1 bp/日）と同じ物差しで比べられる"
+touches = "新しいモジュールだけ"
+status = "回した"
+frame = "外"
+p_hold = 0.25
+p_positive = 0.35
+learn_if_null = "相関の形で切った局面には、休む日の取り逃しを超える翌日リターンの差が無いと分かる。次は局面を『持つか』ではなく、局面ごとに別の θ や別の学習器を当てる問いに替える。"
+needed_effect = "持つ局面と休む局面の日次リターンの差が約 7〜10 bp/日（§2 の完全に読めた場合の損益分岐）。相関の局面がこの差を持つかは未測で、届くかは不明。"
+registered_at = "2026-11-29 01:02 PST"
+notes = "段 1 の出力の key_shape の原文: corr.cluster-k<k>.rule.shared（k ＝ 3 ／ 5 ／ 8）"
+runs = ["2026-11-29T01-15-45_dev_corr_regime_cluster"]
+build_attempts = 1
+experiments = ["dev_corr_regime_cluster"]

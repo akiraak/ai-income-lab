@@ -1,0 +1,27 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261129-horizon-slope-centered"
+date = "2026-11-29"
+title = "先 40 日と先 5 日の土台差の開き（期間の傾き）を買い% にする"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-opus-5-5", cost_usd = 1.912, turns = 8, source = "reference", refs = ["horizon-roles-trader.md §6-1〜§6-3（H5 が期間を選ばなかった理由）", "horizon-roles-trader.md §8・§9-2（土台 π の期間ごとの値・土台差の保有日率）", "config/names.toml [method] H1〜H5・土台差"] }
+question = "どの期間でも「上がる確率」を 1 本ずつ読むと、確率がベースレートに張り付いて期間を選べなかった（H5）。先 40 日と先 5 日の土台差の開き（長い期間のほうが強気かどうか）を合図にすると、続く上げの局面を写せるか。"
+structure = "新しい検知器 `H6 先40日と先5日の土台差の開き（全列・学習）` を ail/ideas に足す。同じ fold で学んだ `H4 先40日ゲート（全列・学習・土台差）` と `H2 先5日ゲート（全列・学習・土台差）` の logit(p) − logit(π) をそれぞれ取り、差 d ＝ 長 − 短 から買い% ＝ 100 × σ(d) を作る（スケールの係数は持たない ＝ 結果を見て振る数値はない）。出口% は置かない（閾値売買の 100 − θ で売る）。H1〜H5 と土台差の 5 本は 1 ビットも変えない。θ 50 ／ 55 ／ 60・own の列 × Ridge・2018 年からの表（`trade_own_fwdmulti_c` と同じ表と切れ目）・leak 対照 1 本。対の相手 ＝ 同じ実行の H4 土台差・H2 土台差の単体。"
+n_trials_planned = 3
+key_shape = ["own.h6-slope40-5-centered.ridge.shared"]
+failure_modes = ["2 本の土台差が fold ごとにほぼ定数で、差 d も定数になり買い% の幅が潰れる（H5 の「較正した確率の最大」と同じ型）", "d の符号が fold ごとに 1 方向に固まり、毎日全部買う ／ 1 日も持たないのどちらかになる（持ち続ける ＝ B&H と同じか、現金だけ）", "先 40 日のラベルは重なりが大きく実効標本が少ないので、差の情報はほぼ先 5 日側の雑音になる"]
+prediction = "買い% の幅は単体の土台差より狭い（ゲート未通過）。上乗せの平均は負。H4 土台差との対の差は |t| < 1.5 で fold の符号は割れる。leak は跳ねる（先 5 日側の未来の列が効くため）。"
+effort = "小"
+measurable = "測れる: 同じ表・同じ切れ目の H4 ／ H2 土台差の単体との対の差を fold ごとに取れる。保有日率が単体から大きく動けば、その差は数百 bp/fold の級で出る。幅が潰れた場合も、保有日率と買い% の幅の診断で「期間の傾きが fold ごとの定数」と言える。"
+touches = "新しいモジュールだけ"
+status = "回した"
+frame = "内"
+p_hold = 0.2
+p_positive = 0.35
+learn_if_null = "差なしで終われば、「期間ごとの確率の形」も「期間ごとの確率」と同じく own の列からは fold ごとの定数にしかならず、期間を分ける考え方（買い係 ／ 売り係の期間）は日足の own では入力の側で行き止まりだと分かる。次は期間の傾きを own ではなく断面（cs_）か外生（ex_）の列を入れたゲートで作る。"
+needed_effect = "保留以上には単体の土台差（H4 ／ H2）より持つ日を増やすか、休む日を下げの区間に寄せて、上乗せの平均を正にする必要がある ＝ 2018 年の表の B&H（平均 1,617 bp/fold）に対して数百 bp/fold。§2 の実測では own × Ridge の読み手は続く局面を写さない（k 8.3 bp/日 でも採る 0%）。この案はその同じ読み手の出力を組み合わせるだけなので、届く見込みは低いと見る。"
+registered_at = "2026-11-29 01:01 PST"
+reference_mode = "組み合わせる"
+notes = "段 1 の出力の key_shape の原文: own.h6-slope40-5-centered.ridge.shared@θ"
+runs = ["2026-11-29T01-16-32_dev_horizon_slope_centered"]
+build_attempts = 1
+experiments = ["dev_horizon_slope_centered"]

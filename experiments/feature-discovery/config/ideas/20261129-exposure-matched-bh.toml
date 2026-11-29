@@ -1,0 +1,22 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261129-exposure-matched-bh"
+date = "2026-11-29"
+title = "持つ日の割合をそろえた B&H を判定の相手に足す"
+kind = "物差し"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.66, turns = 1, source = "independent", refs = [] }
+question = "上乗せの相手を B&H だけでなく『同じ日数だけ持つ B&H（持つ日の割合 × B&H のリターン）』にすると、選び方の情報と持つ量の差を分けて読めるか。"
+structure = "新しい検証方式の変種『閾値売買（露出調整）』を足す。判定の式は既存と同じ（上乗せ > 0 かつ 5 fold 正 ＝ 採る）で、相手だけを fold ごとの持つ日の割合 × B&H の対数リターンに替える。無い config は 1 ビットも変わらない。最初は素の own × Ridge の θ 3 水準にだけ当て、前の行の判定は書き換えない（横に並べる）。"
+n_trials_planned = 3
+key_shape = ["own.daily.ridge.shared~exposure"]
+failure_modes = ["持つ日の割合が fold の中で偏る（下げの時期だけ休む）と、平均の露出では相手が甘くなる", "露出が 0 に近い行で相手が 0 になり、差がほぼ費用だけになる", "既存の『同じ保有日率の乱択』と同じ情報しか出ない"]
+prediction = "素の行は B&H に 270〜940 bp/fold 負けていたが、露出調整の相手との差は 0 の周りに縮み、fold の符号はそろわない。leak では両方の相手に対して跳ねる。"
+effort = "中"
+measurable = "測れる: 相手を替えるだけで同じ実行の数字から計算でき、差は数百 bp/fold の大きさで出る"
+touches = "共有の経路: ail/validation（判定の相手）・ail/catalog.py（検証方式の変種）・ail/names.py（~exposure）"
+status = "共有コード変更"
+frame = "内"
+p_hold = 0.35
+p_positive = 0.6
+learn_if_null = "素の行の負けは『持つ日が少ないこと』で説明でき、選び方そのものには差が無いと分かる。次は露出調整の相手を選ぶステージの併記に足して、上位の行を読み直す。"
+needed_effect = "選んだ日の平均リターンが、持つ日の割合で薄めた B&H より数百 bp/fold 上（日に直すと約 1〜2 bp/日）。§2 の日ごとに独立な信号では本物のリターンで届かなかった大きさなので、届く見込みは低いが、相手を替えたときの差の向きは読める。"
+notes = "段 1 の出力の key_shape の原文: own.daily.ridge.shared~exposure@θ（θ ＝ 50 ／ 55 ／ 60）"

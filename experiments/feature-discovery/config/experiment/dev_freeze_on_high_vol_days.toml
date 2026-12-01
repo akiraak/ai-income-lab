@@ -1,0 +1,43 @@
+# ⚠ **開発ループのレジストリ `20261201-freeze-on-high-vol-days`（参考なし・枠の外）**（rules.md 31 章・記録 dev-loop.md・事前固定はレジストリ）。
+#    trade_own_ridge_a（own_2018 の表・同じ分割点）の写し。違いは選別 × モデルの代わりに検知器 FZ1 を置いたことだけ: 売買の判定は素の own × Ridge と
+#    同じ計算で、翌日の 63 本の等加重指数の |r| が訓練の上位 20% に入る確率（ロジスティック回帰・入力 ＝ own_ のボラティリティ系 6 列 ＋ own_dow の断面平均）が
+#    訓練の中央値を超えた日は買い% ＝ 50 ＝ 建ても降りもしない（ail/ideas/i20261201_freeze_on_high_vol_days.py）× θ 50 ／ 55 ／ 60 ＝ 3 検証（n_trials_planned 3）。
+#    ⚠ 名前は own.ridge-freeze-volday.ridge.shared@θ（key_shape の ridge~freeze-volday は部品の中に ~ を書けないので - に）。
+#    ⚠ 表に cal_ 層は無い（feature_layers = own）ので、カレンダーの列は own_dow で代える（表は作り直さない）。
+#    対の相手 ＝ 同じ表・同じ分割点の素の own × Ridge（trade_own_ridge_a の 全部使う（基準））。leak 対照は queue の leak = true。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-01 01:02 PST）**。
+name = "dev_freeze_on_high_vol_days"
+dataset = "daily"
+horizon = 1
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ 表は作り直さず own_2018 のものを読む（13-8。trade_own_ridge_a と同じ表）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = ["FZ1 値動きの大きい日の予測で売買を凍結（素の判定 ＋ 翌日の指数の絶対リターン上位20%・ロジスティック回帰）"]
+k = 16
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリの structure・rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

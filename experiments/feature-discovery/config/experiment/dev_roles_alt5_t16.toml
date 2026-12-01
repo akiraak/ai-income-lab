@@ -1,0 +1,77 @@
+# ⚠ **`trader_roles_t16` の写し。違いは `[[trading.trader]]` の 5 本だけ（組 B ／ 組 C に替え、2b 全銘柄は外した）**。
+#    レジストリ `20261201-roles-centered-alt5`（開発ループ 2026-12-01・rules.md 31-1）。R10 の $600・5 本の保留が決めた 5 本に固有かを見る。
+# ⚠ **5 本は回す前に固定した**: us63 の会社 48 本から元の 5 本（T・PFE・NKE・VZ・BAC）と表の初日（2018-01-31）の調整済み終値が
+#    $120 超の株を除き、ティッカー順に 5 本ずつ切った先頭 2 組（終値は `data/adjusted/d/<銘柄>.csv` の 2018-01-31 の行）。
+#    組 B ＝ AAPL 41.86 ／ ABBV 112.27 ／ ABT 62.23 ／ AMD 13.74 ／ AMZN 72.54（除いた: ACN 160.70・ADBE 199.76）
+#    組 C ＝ AVGO 24.80 ／ CRM 114.02 ／ CSCO 41.54 ／ DIS 108.75 ／ GOOGL 59.11（除いた: BA 354.41・BAC 元の 5 本・BRK/B 214.88・CAT 162.79・COST 194.87・CVX 125.34）
+# ⚠ **表は `trade_own_fwdmulti_a` を `features_from` で借りる**（作り直さない ＝ 13-8）。モデル・役割・θ・最短保有・予算・整数株は元のまま。
+# ⚠ **数**: 新しい識別項目は条件 2（〔トレーダー・5本B・$600〕／〔…・5本C・$600〕）。素の行と単体の行は元の実行と同じ識別項目。
+#
+# ⚠ **TOML の平の key はテーブル見出しより上に書く**（rules.md 10 章 規約 1）
+name = "dev_roles_alt5_t16"
+dataset = "daily"
+horizon = 1                    # ⚠ 損益のラベルは 1 日のまま
+cost_bp = 5.0
+features_from = "trade_own_fwdmulti_a"   # ⚠ 表は作り直さない（13-8）
+start_date = "2018-01-31"
+
+feature_layers = ["own", "trend"]   # ⚠ 元の表と同じ（trend 層は読まない ＝ fwd_columns = own）
+label_scales = [5, 10, 20, 40]      # ⚠ 元の表と同じ
+targets = "all"
+
+horizon_min = 86400.0          # ⚠ 元の表と同じパージ（60 日 × 1440 分）
+bar_minutes = 1440.0
+
+detectors = [
+  "H1 先10日ゲート（全列・学習・土台差）",     # 買い係
+  "H2 先5日ゲート（全列・学習・土台差）",     # 売り係
+]
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[model_args]
+fwd_columns = "own"            # ⚠ 買い係・売り係は own 35 列だけ（25-1 の 2）
+
+[trading]
+style = "threshold"
+thresholds = [50]              # ⚠ 人の設定の 1 水準だけ（20-6）
+form = "shared"
+
+# ⚠ 役割つきの合わせる口（25-2）。最短保有 ＝ 買い係の期間。損切り係なし（25-7）
+[[trading.mix]]
+name = "R10 買い先10日・売り先5日（土台差・損切りなし）"
+combine = "roles"
+min_hold_days = 10
+members = [
+  { method = "H1 先10日ゲート（全列・学習・土台差）", role = "buy" },
+  { method = "H2 先5日ゲート（全列・学習・土台差）", role = "exit" },
+]
+
+# ⚠ 組 B（20-2 の形。1 人 $600）。合成だけに当てる（20-6 の 4 の 5）
+[[trading.trader]]
+tag = "5本B・$600"
+symbols = ["AAPL", "ABBV", "ABT", "AMD", "AMZN"]
+budget_usd = 600
+methods = ["R10 買い先10日・売り先5日（土台差・損切りなし）"]
+
+# ⚠ 組 C
+[[trading.trader]]
+tag = "5本C・$600"
+symbols = ["AVGO", "CRM", "CSCO", "DIS", "GOOGL"]
+budget_usd = 600
+methods = ["R10 買い先10日・売り先5日（土台差・損切りなし）"]
+
+[validation]
+split = "walk_forward_dates"
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+trend_windows = [20]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

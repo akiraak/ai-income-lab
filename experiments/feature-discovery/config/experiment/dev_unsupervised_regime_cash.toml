@@ -1,0 +1,46 @@
+# ⚠ **開発ループのレジストリ `20261201-unsupervised-regime-cash`（参考なし・枠の外）**（rules.md 31 章・記録 dev-loop.md・事前固定はレジストリ）。
+#    dev_corr_regime_cluster（＝ trade_own_ridge_a と同じ own_2018 の表・同じ分割点）の写し。違いは検知器と θ だけ: 63 本の断面から作った
+#    市場の状態 4 本（指数リターン 20 日・断面の分散・平均相関 20 日・指数のボラティリティ 20 日）を訓練分割の日だけで k-means（3 ／ 6 個・
+#    ラベルを見ない）に分け、クラスタごとの訓練分割の「翌日に上がった行の割合」× 100 を全銘柄共通の買い% にする規則 RG2（学習器なし。
+#    ail/ideas/i20261201_unsupervised_regime_cash.py）× θ 50 ／ 55 ／ 60 ＝ 6 検証（レジストリの n_trials_planned 6）。
+#    ⚠ model の Ridge は識別項目の綴りのためだけ（RG2 は呼ばない）。レジストリの key_shape の入力データ「mkt」は表を作り直さないので綴れず、
+#    名前は own.regime-kmeans3-rate1d.ridge.shared@θ ／ own.regime-kmeans6-rate1d.ridge.shared@θ になる（前例 CR1 と同じ扱い）。
+#    ⚠ 指標は日ごとに 1 つで全銘柄に同じ値 ＝ 表に列を足さずに検知器の中で作る（表は作り直さない）。
+#    対の相手 ＝ 同じ表・同じ分割点の素の own × Ridge（trade_own_ridge_a）。基準線 ＝ 同じ保有日率の乱択（数えない・random_gate）。
+#    leak 対照は queue の leak = true（LEAK_ 列の断面平均を 5 本目の指標に足す）。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-01 01:02 PST）**。
+name = "dev_unsupervised_regime_cash"
+dataset = "daily"
+horizon = 1
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ 表は作り直さず own_2018 のものを読む（13-8。trade_own_ridge_a と同じ表）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = ["RG2 市場の状態4本の局面のクラスタごとの翌日の上がる割合（k-means・3個）", "RG2 市場の状態4本の局面のクラスタごとの翌日の上がる割合（k-means・6個）"]
+k = 16
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリの structure・rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

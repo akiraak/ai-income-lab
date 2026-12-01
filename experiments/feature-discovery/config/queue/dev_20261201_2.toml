@@ -1,0 +1,8 @@
+# ⚠ 開発ループの晩の queue（rules.md 31 章。cli.devloop が書く）。晩 2026-12-01・案 20261201-roles-centered-alt5, 20261201-freeze-on-high-vol-days・机上の持ち越し 0・数える 11
+# ⚠ 回すと決めたのは結果を見る前（登録簿の registered_at）。表は作り直さない（features_from）。
+experiments = ["dev_roles_alt5_t16", "dev_roles_alt5_t17", "dev_roles_alt5_t18", "dev_roles_alt5_t19", "dev_freeze_on_high_vol_days"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 5400

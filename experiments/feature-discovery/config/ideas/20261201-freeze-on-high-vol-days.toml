@@ -1,0 +1,26 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261201-freeze-on-high-vol-days"
+date = "2026-12-01"
+title = "値動きの大きい日を予測して、その日はポジションを変えない"
+kind = "執行"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.683, turns = 1, source = "independent", refs = [] }
+question = "当てるものを「翌日の方向」から「翌日に 63 本の等加重指数の |r| が訓練分割の上位 20% に入るか」に変え、その予測が高い日は売買を凍結して前日の保有を持ち越すと、素の own × Ridge の閾値売買の上乗せは変わるか。"
+structure = "新しいオプション: 凍結の判定器（入力 ＝ 63 本の断面で集約した own_ のボラティリティ系の列と cal_。ラベル ＝ 翌日の指数の |r| が訓練分割の上位 20% か。学習器 ＝ ロジスティック回帰・訓練分割だけで fit・較正）。凍結のしきい値の種類 ＝「凍結確率が訓練分割での中央値を超えた日」の 1 種類だけ（結果を見て動かさない）。売買の判定器は素の own × Ridge のまま。対の相手 ＝ 同じ切れ目の素の own × Ridge（凍結なし）。"
+n_trials_planned = 3
+key_shape = ["own.ridge~freeze-volday.ridge.shared"]
+failure_modes = ["凍結の判定器の訓練内 AUC が 0.52 に届かず、凍結日がほぼ乱数になる", "凍結日が下げの日に集中し、売るべき日に売れず損失が増える", "凍結で取引の回数が減っただけで、差が費用の節約分（数 bp/fold）に収まる"]
+prediction = "上乗せの向きは対の相手とほぼ同じで、差は小さい（|t| < 1.5）。fold は下げの時期を含む fold で差が出て他は 0 付近に割れる。leak 対照（翌日の |r| を 1 列混ぜる）は凍結が完全に当たるので跳ねる。"
+effort = "中"
+measurable = "測れる: ボラティリティは日をまたいで続く（持続する信号）ので凍結の判定器自体の AUC は訓練内 holdout で確かめられる。売買の差は数百 bp/fold 規模か fold の符号がそろう形でだけ見える。"
+touches = "新しいモジュールだけ（ail/ideas/ の判定器 ＋ シミュレーターに凍結日の列を渡すオプションが要れば共有の経路: ail/validation のシミュレーター）"
+status = "回した"
+frame = "外"
+p_hold = 0.15
+p_positive = 0.45
+learn_if_null = "凍結の判定器が当たっている（AUC ≥ 0.55）のに差が出なければ、大きく動く日の売買の向きはモデルの合図と無関係＝「売買しない日を選ぶ」で稼ぐ余地はこの器には無いと分かり、次は凍結ではなく持つ量を減らす形に変える。判定器が当たっていなければ、断面の集約列では翌日のボラティリティが読めないと分かり、入力を日中の足など別のデータに変える。"
+needed_effect = "保留以上には対 B&H で平均正（素の行がもともと B&H に 270〜940 bp/fold 負けているので、その負けを埋める数百 bp/fold の改善）が要る。§2 の実測では日ごとに独立な信号は届かず、持続する局面でも完全に読めて損益分岐 3.4〜5.1 bp/日 ＝ 凍結で避けられる損失がそれを超える見込みは低いが、凍結は保有日率をほぼ変えないので「休んだ日の取り逃し」の不利は受けない。"
+registered_at = "2026-12-01 01:02 PST"
+notes = "段 1 の出力の key_shape の原文: own.ridge~freeze-volday.ridge.shared@θ（θ ＝ 50 ／ 55 ／ 60）"
+runs = ["2026-12-01T01-20-23_dev_freeze_on_high_vol_days"]
+build_attempts = 1
+experiments = ["dev_freeze_on_high_vol_days"]

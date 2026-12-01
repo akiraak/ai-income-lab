@@ -1,0 +1,25 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261201-unsupervised-regime-cash"
+date = "2026-12-01"
+title = "ラベルなしで市場の局面をクラスタに分け、局面ごとに持つか休むかを決める"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.683, turns = 1, source = "independent", refs = [] }
+question = "翌日のリターンを学ばずに、63 本の断面から作った市場の状態（直近 20 日の指数リターン・断面の分散・銘柄間の相関の平均・指数のボラティリティ）を訓練分割で k-means に分け、各クラスタの訓練分割での翌日上昇割合をそのまま買い% にすると、持続する局面を売買に写せるか。"
+structure = "新しい検知器: 状態の列 4 種（上の 4 つ・訓練分割で標準化）→ k-means（k の種類 ＝ 3 ／ 6 の 2 種類・シード固定）→ 各クラスタの訓練分割での「翌日に上がった銘柄の割合」を較正して全銘柄共通の買い% にする。銘柄ごとの差は付けない。対の相手 ＝ 同じ切れ目の素の own × Ridge。基準線 ＝ 同じ保有日率の乱択（数えない）。"
+n_trials_planned = 6
+key_shape = ["mkt.regime-kmeans<k>.cluster-rate.shared"]
+failure_modes = ["クラスタごとの上昇割合がどれも 50% 付近で、買い% の幅が 20 点に届かない（ゲート未通過）", "1 つの fold だけで局面が変わり、平均の上乗せがその fold から来る", "クラスタの割り当てが日ごとに頻繁に入れ替わり、持続する局面ではなく毎日入れ替わる信号になって費用で負ける"]
+prediction = "θ 50 は上げ相場のクラスタでほぼ毎日持つので B&H に近く、上乗せは 0 付近の小さな負。θ 55 ／ 60 は持つ日が減り上げ相場の fold で負ける。fold の符号は割れる。leak 対照（翌日のリターンを状態の列に 1 本足す）はクラスタが翌日の方向で分かれて跳ねる。"
+effort = "小"
+measurable = "測れる: 出力は全銘柄共通の何十日も続く局面の信号で、§2 の「局面を完全に読めた場合」と同じ形の器に通るので、実測した損益分岐（3.4〜5.1 bp/日）と直接くらべられる。"
+touches = "新しいモジュールだけ（ail/ideas/ の検知器。状態の列は表の既存の列から作る）"
+status = "作成中"
+frame = "外"
+p_hold = 0.2
+p_positive = 0.4
+learn_if_null = "クラスタの切り替えの持続日数（中央値）と保有日率を記録しておけば、差なしの理由が「局面は続くが上昇割合の差が小さい」のか「局面が続かない」のかを分けられる。前者なら当てるものを翌日でなく先 20 日の上昇割合に変え、後者なら状態の列の観測期間を長くする。"
+needed_effect = "保留以上には持つ局面と休む局面の日次リターンの差が約 7〜10 bp/日（損益分岐 k ≈ 3.4〜5.1 bp/日）を超える必要がある（§2 の完全に読めた場合の実測）。クラスタは完全な読みではないので、本物の局面がこれよりかなり大きくないと届かない見込み。"
+registered_at = "2026-12-01 01:02 PST"
+notes = "段 1 の出力の key_shape の原文: mkt.regime-kmeans<k>.cluster-rate.shared@θ（k ＝ 3 ／ 6・θ ＝ 50 ／ 55 ／ 60）"
+build_attempts = 1
+experiments = ["dev_unsupervised_regime_cash"]

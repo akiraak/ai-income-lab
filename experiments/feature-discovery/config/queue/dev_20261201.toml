@@ -1,0 +1,12 @@
+# ⚠ 開発ループ（2026-12-01 ステージ 2）。レジストリ 20261201-roles-centered-alt5 ／ 20261201-unsupervised-regime-cash。
+#    回すと決めたのは結果を見る前（registered_at 2026-12-01 01:01 PST ／ 01:02 PST）。
+#    数: R10〜R13 × 組 B ／ C × θ 50 ＝ 8（素の行・単体の行は元の実行と同じ識別項目 ＝ 増えない。基準線は数えない）／
+#        RG2 × k 3 ／ 6 × θ 50 ／ 55 ／ 60 ＝ 6 ／ FZ1（20261201-freeze-on-high-vol-days・登録 01:02 PST）× θ 50 ／ 55 ／ 60 ＝ 3
+#        （計 17 ＞ 1 晩の上限 12 ＝ ランナーの plan_queue が手間の小さい順に入るぶんだけ選び、残りは翌晩）。
+#    テーブルは作り直さない（features_from = trade_own_fwdmulti_a ／ own_2018）。
+experiments = ["dev_roles_alt5_t16", "dev_roles_alt5_t17", "dev_roles_alt5_t18", "dev_roles_alt5_t19", "dev_unsupervised_regime_cash", "dev_freeze_on_high_vol_days"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 3600     # 見積り 約 5 分 ＋ 約 1〜2 分【推測。RG2 は k-means 2 本 × fold 5 × 本番 ＋ leak・CR1（dev_corr_regime_cluster）と同じ程度。FZ1 は Ridge 1 本 ＋ ロジスティック回帰 2 本 × fold 5 で 約 1 分】

@@ -88,6 +88,9 @@
 "CR1 相関の形の局面のクラスタごとの翌日平均の符号（k-means・3個）" = "corr-cluster-k3"   # レジストリ 20261129-corr-regime-cluster（2026-11-29・ail/ideas）
 "CR1 相関の形の局面のクラスタごとの翌日平均の符号（k-means・5個）" = "corr-cluster-k5"
 "CR1 相関の形の局面のクラスタごとの翌日平均の符号（k-means・8個）" = "corr-cluster-k8"
+"RG2 市場の状態4本の局面のクラスタごとの翌日の上がる割合（k-means・3個）" = "regime-kmeans3-rate1d"   # レジストリ 20261201-unsupervised-regime-cash（2026-12-01・ail/ideas）
+"RG2 市場の状態4本の局面のクラスタごとの翌日の上がる割合（k-means・6個）" = "regime-kmeans6-rate1d"
+"FZ1 値動きの大きい日の予測で売買を凍結（素の判定 ＋ 翌日の指数の絶対リターン上位20%・ロジスティック回帰）" = "ridge-freeze-volday"   # レジストリ 20261201-freeze-on-high-vol-days（2026-12-01・ail/ideas。key_shape の ridge~freeze-volday は部品の中に ~ を書けないので - に）
 "H6 先40日と先5日の土台差の開き（全列・学習）" = "h6-slope40-5-centered"   # レジストリ 20261129-horizon-slope-centered（2026-11-29・ail/ideas）
 "OP1 後から見て最適な持つ／休むの経路を当てる（own・学習・罰5bp）" = "opt-path-c5"   # レジストリ 20261128-hindsight-path-label（2026-11-29・ail/ideas）
 "OP1 後から見て最適な持つ／休むの経路を当てる（own・学習・罰100bp）" = "opt-path-c100"
@@ -131,6 +134,9 @@
 # ✅ 2026-10-22 利用者の訂正「600 ドルを 1 銘柄の最低購入額にする」＝ 枠 $600 × 5 本 ＝ 予算 $3,000（rules.md 29-9）
 "選抜5・訓練リターン・1本$600" = "sel5-ret-600each"
 "選抜5・モデル純利・1本$600" = "sel5-net-600each"
+# 別の 5 本の組（レジストリ 20261201-roles-centered-alt5。2026-12-01）。銘柄は config に固定（us63 の会社から元の 5 本と 2018-01-31 の終値 $120 超を除きティッカー順に 5 本ずつ）
+"5本B・$600" = "tr5b-600"
+"5本C・$600" = "tr5c-600"
 
 [mix]
 # 合わせる口の手法（rules.md 20-6 の 4）。ほかの実験の手法の買い% ／ 出口% を行ごとに平均した手法。

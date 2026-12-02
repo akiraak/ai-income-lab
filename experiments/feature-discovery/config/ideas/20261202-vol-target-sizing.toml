@@ -1,0 +1,22 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261202-vol-target-sizing"
+date = "2026-12-02"
+title = "翌日の値動きの大きさを当てて、持つ量をそれに反比例させる"
+kind = "執行"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.668, turns = 1, source = "independent", refs = [] }
+question = "方向ではなく翌日の値動きの大きさ（|y|）を当て、全銘柄を常に持ったまま銘柄ごと・日ごとの持つ量を予測ボラティリティに反比例させると、B&H（等加重・常に全額）との差は fold ごとに一定の向きを持つか。"
+structure = "新しいラベル口 label = \"abs_ret\"（訓練のラベルを |y| にする・学習器は Ridge のまま）と、新しい売買の器 simulate_voltarget（買い% ／ θ を使わず、持つ量 ∝ 1 ／ 予測 |y|・合計は常に全額・入れ替えは日次 ／ 週次の 2 種類）。水準の種類は「入れ替えの頻度 2 種類」だけで、θ は使わない。対照としてモデルを使わない基準線『直近 20 日の実現ボラで割る』を同じ器に通す（数えない）。"
+n_trials_planned = 2
+key_shape = ["own.abs-ret.ridge.shared~voltarget-daily", "own.abs-ret.ridge.shared~voltarget-weekly"]
+failure_modes = ["予測 |y| が直近の実現ボラの言い換えにしかならず、基準線と同じ数字になる", "持つ量の入れ替えで費用が上乗せを食う（特に日次）", "低ボラ銘柄（公益・通信）への集中で、上げ相場の fold だけ負ける", "等加重の B&H との差が、銘柄の重みの偏り（集中）から来ていて予測から来ていない"]
+prediction = "上乗せの平均は B&H の周りで小さく（±200bp/fold 以内）、fold の符号は割れる。日次は週次より費用ぶん下。基準線との差は |t| < 1。leak 対照（未来の |y| を 1 列混ぜる）は大きく跳ねる。"
+effort = "中"
+measurable = "測れる: 常に全額を持つので、休む日に取り逃すリターンが無く、差は重みの付け方だけから出る。数百 bp/fold の差なら 5 fold で見える"
+touches = "共有の経路: ail/validation（新しい器 simulate_voltarget）・prep のラベル口。無い config は 1 ビットも変わらない形で足す"
+status = "共有コード変更"
+frame = "外"
+p_hold = 0.3
+p_positive = 0.35
+learn_if_null = "差なしなら『持つ量の配り方』の軸は、この 63 本の日足では方向の軸と同じく測れる大きさの差を作らないと分かる。基準線とも差が無ければ、予測の部分を捨てて配り方だけの研究（集中の度合い）に切り替える。"
+needed_effect = "保留以上には対 B&H の上乗せ平均 > 0（数百 bp/fold 級）が要る。§2 の実測は方向の読み手の話で、持つ量を変える形の検出力は測っていない ＝ 届くかは不明。常に全額を持つので、§2 の『休む日の取り逃し 585〜878 bp/fold』の負けは無い。"
+notes = "段 1 の出力の key_shape の原文: own.abs-ret.ridge.shared~voltarget-daily ／ own.abs-ret.ridge.shared~voltarget-weekly"

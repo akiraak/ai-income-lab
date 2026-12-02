@@ -1,0 +1,47 @@
+# ⚠ **開発ループのレジストリ `20261202-centered-gate-per-symbol`（参考あり）の単体**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261202-centered-gate-per-symbol.toml`）。
+#    `trade_own_fwdmulti_c` との違い: 検知器を H1 ／ H3 の「銘柄別土台差」（π を銘柄ごとの訓練の上がる割合に ＝ `ail/ideas/i20261202_centered_gate_per_symbol.py`）2 本にし、基準線を元の 2 本に戻しただけ。
+# ⚠ **表は `trade_own_fwdmulti_a` を `features_from` で借りる**（13-8）。2 本 × θ 3 水準 ＝ 6 検証。⚠ **回すと決めたのは結果を見る前（登録 2026-12-02 01:01 PST）**。
+#    対の相手 ＝ `trade_own_fwdmulti_c` の H1 土台差・H3 土台差（同じ表・同じ切れ目・同じ学習器）。
+name = "dev_centered_gate_per_symbol"
+dataset = "daily"
+horizon = 1                    # ⚠ 損益のラベルは 1 日のまま
+cost_bp = 5.0
+features_from = "trade_own_fwdmulti_a"   # ⚠ 表は作り直さない（13-8）
+start_date = "2018-01-31"
+
+feature_layers = ["own", "trend"]   # ⚠ 元の表と同じ（trend 層は読まない ＝ fwd_columns = own）
+label_scales = [5, 10, 20, 40]      # ⚠ 元の表と同じ
+targets = "all"
+
+horizon_min = 86400.0          # ⚠ 元の表と同じパージ（60 日 × 1440 分）
+bar_minutes = 1440.0
+
+detectors = [
+  "H1 先10日ゲート（全列・学習・銘柄別土台差）",   # レジストリ 20261202-centered-gate-per-symbol（ail/ideas）
+  "H3 先20日ゲート（全列・学習・銘柄別土台差）",
+]
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[model_args]
+fwd_columns = "own"            # ⚠ own 35 列だけ（25-1 の 2）
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）
+form = "shared"
+
+[validation]
+split = "walk_forward_dates"
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+trend_windows = [20]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

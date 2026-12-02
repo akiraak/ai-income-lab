@@ -1,0 +1,27 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261202-centered-gate-per-symbol"
+date = "2026-12-02"
+title = "ベースレート差のゲートで、ベースレートを銘柄ごとの訓練の上がる割合にする"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-opus-5-5", cost_usd = 1.942, turns = 9, source = "reference", refs = ["horizon-roles-trader.md §8（土台差のゲート R10〜R13）", "horizon-roles-trader.md §9-1・§9-2（保有日率 fold 1〜5・同じ保有日率の乱択ゲートとの差）", "ledger.md §0（n_trials 1240・保留 194）", "dev-loop/register.md（既出の題の一覧）"] }
+question = "ベースレート差のゲート（rules.md 25-7）は全銘柄で 1 つの π を引くため、fold ごとに「ほぼ全部持つ ／ ほぼ全部休む」に偏った（保有日率 0.98 ／ 0.05 など）。π を銘柄ごとの訓練の上がる割合 π_s にすると、休む日が銘柄の間で散らばり、同じ切れ目の全銘柄共通の π の行との対の差が出るか。"
+structure = "新しい検知器 1 つ（ail/ideas/）: forward_gate(center=True) の買い% ＝ 100 × σ(logit(p) − logit(π)) の π を、訓練分割で数えたその銘柄の先 W 日の上がる割合 π_s に替える（訓練に行が 252 未満の銘柄は全銘柄共通の π に戻す。決まりは回す前に固定）。W は既存の H1 先 10 日 ／ H3 先 20 日の 2 種類（25-7 で登録済みの期間の組から選ぶ。期間は振らない）。表は trade_own_fwdmulti_c の表を features_from で借りる。対の相手 ＝ 同じ実行の既存の行 H1 ／ H3 先W日ゲート（全列・学習・土台差）。既存の行との違いは π の数え方だけ。"
+n_trials_planned = 6
+key_shape = ["own.h1-gate10-centered-sym.ridge.shared", "own.h3-gate20-centered-sym.ridge.shared"]
+failure_modes = ["π_s が銘柄の間でほとんど違わず（訓練の上がる割合の幅が 2〜3 点）、買い% が共通の π の行とほぼ同じになる", "保有日率が上がっただけで上乗せが動く（同じ保有日率の乱択との差は t < 1 のまま ＝ 25-8 の読み方 3 と同じ型）", "π_s が訓練期間に強く上がった銘柄ほど高く、その銘柄を休みやすくなる（逆のモメンタム）", "fold 3（2022-04〜2023-09）は共通の π と同じく全銘柄で休み、差が出ない"]
+prediction = "共通の π の行との対の差は 6 対とも |t| < 2・fold の符号は割れる。保有日率は fold 間の偏りが小さくなる（0.05〜0.98 → 0.3〜0.9 程度）。leak は共通の π の行と同じく跳ねる。"
+effort = "小"
+measurable = "測れる: 同じ表・同じ切れ目・同じ学習器で π の数え方だけが違うので、fold 対の差で数百 bp/fold の差は見える。それより小さい差は測れない"
+touches = "新しいモジュールだけ"
+status = "回した"
+frame = "内"
+p_hold = 0.35
+p_positive = 0.45
+learn_if_null = "差なしなら、ベースレート差のゲートで休む日を決めているのは π の数え方ではなく fold ごとの p の水準だと分かる（休む日の偏りは p 側から来ている）。次は p を銘柄の中の順位に替える形（score-trailing-rank の読み手）とベースレート差を組み合わせるか、ベースレート差の線は閉じる。"
+needed_effect = "共通の π の行との対の差で 300〜500 bp/fold（5 fold の t ≥ 2 に要る大きさ。§8 の土台差 − 乱択ゲートの揺れ ±400bp/fold から）。§2 の実測では own × Ridge の読み手は続く局面を写さず、完全に読めた場合でも損益分岐が 3.4〜5.1 bp/日 ＝ 銘柄ごとに休む日を変えるだけでこの大きさに届く見込みは薄い。この差が出るかどうかで、休む日の偏りがどちらの側から来るかは分かる"
+registered_at = "2026-12-02 01:01 PST"
+reference_mode = "避ける"
+notes = "段 1 の出力の key_shape の原文: own.h1-gate10-centered-sym.ridge.shared@θ ／ own.h3-gate20-centered-sym.ridge.shared@θ（θ ＝ 50 ／ 55 ／ 60）"
+runs = ["2026-12-02T01-14-44_dev_centered_gate_per_symbol"]
+build_attempts = 1
+experiments = ["dev_centered_gate_per_symbol"]

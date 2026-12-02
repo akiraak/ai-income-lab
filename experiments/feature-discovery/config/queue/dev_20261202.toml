@@ -1,0 +1,12 @@
+# ⚠ 開発ループ（2026-12-02 ステージ 2）。レジストリ 20261202-centered-gate-per-symbol。
+#    回すと決めたのは結果を見る前（registered_at 2026-12-02 01:01 PST）。
+#    数: H1 ／ H3 の銘柄別土台差 × θ 50 ／ 55 ／ 60 ＝ 6（基準線は数えない）。
+#    テーブルは作り直さない（features_from = trade_own_fwdmulti_a）。
+#    ⚠ 20261202-earnings-window-out（dev_earnings_window_out・2 検証）はファイルまで作ったが、テストを流せていないので並べていない
+#      （流して通ったら experiments の後ろに足す ＝ 段 2 の手順 6〜8）。
+experiments = ["dev_centered_gate_per_symbol"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 1800     # 見積り 約 1 分【推測。trade_own_fwdmulti_c の Ridge ゲート 2 本ぶん × 本番 ＋ leak】の 10 倍以上

@@ -92,6 +92,10 @@
 "RG2 市場の状態4本の局面のクラスタごとの翌日の上がる割合（k-means・6個）" = "regime-kmeans6-rate1d"
 "FZ1 値動きの大きい日の予測で売買を凍結（素の判定 ＋ 翌日の指数の絶対リターン上位20%・ロジスティック回帰）" = "ridge-freeze-volday"   # レジストリ 20261201-freeze-on-high-vol-days（2026-12-01・ail/ideas。key_shape の ridge~freeze-volday は部品の中に ~ を書けないので - に）
 "H6 先40日と先5日の土台差の開き（全列・学習）" = "h6-slope40-5-centered"   # レジストリ 20261129-horizon-slope-centered（2026-11-29・ail/ideas）
+"H1 先10日ゲート（全列・学習・銘柄別土台差）" = "h1-gate10-centered-sym"   # レジストリ 20261202-centered-gate-per-symbol（2026-12-02・ail/ideas）
+"H3 先20日ゲート（全列・学習・銘柄別土台差）" = "h3-gate20-centered-sym"
+"EW1 決算の推定日の前営業日から提出の翌営業日まで降りる（8-K 2.02・規則）" = "earn-window-out-a"   # レジストリ 20261202-earnings-window-out（2026-12-02・ail/ideas）
+"EW1 決算の推定日の5営業日前から提出の翌営業日まで降りる（8-K 2.02・規則）" = "earn-window-out-b"
 "OP1 後から見て最適な持つ／休むの経路を当てる（own・学習・罰5bp）" = "opt-path-c5"   # レジストリ 20261128-hindsight-path-label（2026-11-29・ail/ideas）
 "OP1 後から見て最適な持つ／休むの経路を当てる（own・学習・罰100bp）" = "opt-path-c100"
 "経路と同じ滞在の乱数の局面（罰5bp）" = "rand-opt-path-c5"       # 基準線（数えない）。レジストリ 20261128-hindsight-path-label
@@ -213,6 +217,7 @@
 "LightGBM（内側選抜・1 度）" = "lgbm-tuned-once"
 "MLP（内側選抜・1 度）" = "mlp-tuned-once"
 "ロジスティック回帰" = "logit"   # 登録簿 20261104-calm-day-hold（2026-11-04・ail/ideas で登録した学習器）
+"規則（学習なし）" = "rule"      # レジストリ 20261202-earnings-window-out（2026-12-02・ail/ideas）。学習器を使わない規則の検知器の列（呼ばれたら止まる）
 "PatchTST" = "patchtst"
 "Chronos-2" = "chronos2"          # 基盤モデルの zero-shot（学習しない。2026-09-27）
 "TimeXer" = "timexer"

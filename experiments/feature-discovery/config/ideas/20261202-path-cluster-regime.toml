@@ -1,0 +1,24 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261202-path-cluster-regime"
+date = "2026-12-02"
+title = "過去 60 日の値動きの形をラベルなしでクラスタに分け、クラスタごとの訓練の成績を買い% にする"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.668, turns = 1, source = "independent", refs = [] }
+question = "ラベルを使わずに過去 60 日の正規化した値動きの形（seq_）をクラスタに分け、訓練分割でのクラスタごとの先 20 日リターンの平均を買い% にすると、何十日も続く局面を売買に写せるか。"
+structure = "新しい検知器（ail/ideas/ の新しいモジュール）: 訓練分割の seq_ を z スコアで正規化 → k-means（k の種類は 4 ／ 8 ／ 16 の 3 種類・事前固定・結果を見て選ばない）→ クラスタごとに訓練の y_fwd_20 の平均と訓練全体の平均の差をとり、順位で 0〜100 に写して買い% にする。評価期間は訓練の重心に最も近いクラスタを割り当てるだけ。θ は 50 ／ 55 ／ 60。"
+n_trials_planned = 9
+key_shape = ["seq.path-kmeans<k>.none.shared"]
+failure_modes = ["クラスタが『直近のボラの大きさ』の 1 軸に潰れ、買い% が fold ごとにほぼ定数になる（ゲートの幅 20 点を割る）", "訓練のクラスタごとの平均が、その時期の相場全体の向きを写しているだけで、評価期間に持ち越さない", "持つ日が減り、上げ相場の fold で B&H に負ける", "k が大きいとクラスタあたりの行が減り、平均がノイズになる"]
+prediction = "上乗せの平均は負（−300〜0 bp/fold）・fold の符号は割れる。k が大きいほど買い% の幅は広がるが成績は良くならない。leak 対照は跳ねる。"
+effort = "中"
+measurable = "測れる: 局面を完全に読めた場合の損益分岐は k ≈ 3.4〜5.1 bp/日 と実測済みで、続く局面を写す読み手なら数百 bp/fold の差として出る"
+touches = "新しいモジュールだけ"
+status = "登録"
+frame = "外"
+p_hold = 0.2
+p_positive = 0.3
+learn_if_null = "差なしなら、ラベルなしで見つけた『形』のクラスタも Ridge と同じく続く局面を写さないか、写しても局面の差が損益分岐の 3.4 bp/日 に届かないかのどちらか。買い% と持つ日の割合の変化を見て、どちらかを分け、次は局面の数を 2 に固定した HMM 以外の読み手か、日足の外のデータに進む。"
+needed_effect = "保留以上には、持つ局面と休む局面の日次リターンの差が約 7〜10 bp/日（§2 の完全に読めた場合の損益分岐）を超えることが要る。§2 の実測では完全に読めても k 0.83 bp/日 以下は負 ＝ 本物の局面の差がそれより大きくない限り届かない見込み。"
+registered_at = "2026-12-02 01:02 PST"
+notes = "段 1 の出力の key_shape の原文: seq.path-kmeans<k>.none.shared@θ（k ＝ 4 ／ 8 ／ 16） ／ 段 2 1 回目: 出力に experiments が無い"
+build_attempts = 1

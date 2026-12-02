@@ -1,0 +1,41 @@
+# ⚠ **開発ループのレジストリ `20261202-earnings-window-out`（参考あり・枠の外）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261202-earnings-window-out.toml`）。
+#    `dev_evt_own48` との違い: 選別 × Ridge の代わりに、学習器を使わない規則の検知器 EW1 の 2 本（8-K 2.02 の推定日の (a) 前営業日 ／ (b) 5 営業日前から降り、
+#    提出の翌営業日に戻る ＝ `ail/ideas/i20261202_earnings_window_out.py`）にし、θ を 1 水準（50）にしただけ。
+# ⚠ **表は `dev_evt_own48` を `features_from` で借りる**（13-8・会社 48 本・同じ切れ目）。検知器は表の列を読まず、edgar_8k の 2.02 の系列だけを読む。
+#    2 本 × θ 1 水準 ＝ 2 検証（買い% が 0 ／ 100 なので θ を振っても同じ売買）。判定の相手は同じ会社を持ち続ける形（B&H・13-7）。
+#    leak は規則が説明変数を読まないので本番と同じ値になるのが正しい（差 0）。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-02 01:01 PST）**。
+name = "dev_earnings_window_out"
+dataset = "daily"
+horizon = 1
+cost_bp = 5.0
+features_from = "dev_evt_own48"   # ⚠ 表は作り直さない（13-8）
+start_date = "2018-01-31"
+feature_layers = ["own", "evt"]   # ⚠ 元の表と同じ（検知器は読まない）
+targets = "company"               # ⚠ ETF には 8-K が無い
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = [
+  "EW1 決算の推定日の前営業日から提出の翌営業日まで降りる（8-K 2.02・規則）",    # (a)
+  "EW1 決算の推定日の5営業日前から提出の翌営業日まで降りる（8-K 2.02・規則）",   # (b)
+]
+k = 16                         # ⚠ 元の config と同じ（検知器は使わない）
+
+model ="規則（学習なし）"        # ⚠ 学習器の列を「規則」にするだけ（ail/ideas で登録・呼ばれたら止まる）
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[trading]
+style = "threshold"
+thresholds = [50]              # ⚠ 事前固定（レジストリ「θ は 1 水準だけ数える」）
+form = "shared"
+
+[validation]
+split = "walk_forward_dates"
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+evt_lag_days = 1               # ⚠ 元の表と同じ。検知器の時点の遅れは既定の 1 日（evt 層と同じ）

@@ -1,0 +1,23 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261202-persist-power-nonlinear"
+date = "2026-12-02"
+title = "続く信号の植え込みを、非線形の学習器と検知器の読み手にも通して検出力を測る"
+kind = "物差し"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.668, turns = 1, source = "independent", refs = [] }
+question = "何十日も続く局面を本物のリターンに植え込んだとき、own × Ridge では拾えなかった（k 8.3 bp/日 でも採る 0%）が、LightGBM ／ H1 先 10 日ゲート ／ 先 20 日ゲートの読み手なら、どの大きさから保留以上が出るか。"
+structure = "既存の植え込みの道具（--kind persist の 2 状態の局面・期待滞在 20 ／ 60 営業日・全銘柄に共通 ／ 銘柄ごと）に、読み手のオプションを足す: reader の種類 ＝ own × LightGBM ／ H1 先 10 日ゲート ／ H3 先 20 日ゲート の 3 種類。k の水準は 11/14 と同じ 0.08 ／ 0.83 ／ 8.3 bp/日・種 5 つ（事前固定）。植え込みの実行は数えない（n_trials に入れない）。"
+n_trials_planned = 0
+key_shape = []
+failure_modes = ["非線形の読み手でも買い% と局面の相関が 0.1 前後に留まり、Ridge と同じ結論になる", "ゲートの読み手は地平が局面の滞在より短く、局面の途中で売買を繰り返して費用で負ける", "LightGBM の列の抽出の乱数で、種ごとの割れ方が大きく、5 種では率が読めない", "植え込みの列が own の列に写らない形（全銘柄に共通の局面）は、断面の列が無いと読めない"]
+prediction = "k 8.3 bp/日 で保留以上が出る率は LightGBM で 20〜40%・先 20 日ゲートで 30〜60%・k 0.83 以下はどれも 0〜10%。全銘柄に共通の局面は銘柄ごとより拾われにくい。"
+effort = "中"
+measurable = "測れる: 強さの分かった信号を植え込むので、読み手ごとの検出の率は種 5 つ × 水準 3 で直接数えられる（§2 の『ほかの読み手の検出力は測っていない』を埋める）"
+touches = "新しいモジュールだけ（植え込みの道具の読み手オプション。研究の DB の検証結果一覧と本番の予測の経路には触らない）"
+status = "共有コード変更"
+frame = "内"
+p_hold = 0.6
+learn_if_null = "どの読み手でも k 8.3 で保留以上が出なければ、続く局面を拾えないのは学習器の線形性ではなく、own の列の作り方か較正 ＋ θ の器の側だと分かる。その場合、次は較正を外して買い% の順位で持つ量を決める器、または局面の検知に特化したラベル（y_fwd_40 の符号）に進む。"
+needed_effect = "植え込みなので効果の大きさは手で決める: k ＝ 0.08 ／ 0.83 ／ 8.3 bp/日。完全に読めた場合の損益分岐が k ≈ 3.4〜5.1 bp/日 なので、保留以上が出るとすれば 8.3 bp/日 の水準だけの見込み。"
+registered_at = "2026-12-02 01:02 PST"
+notes = "段 1 の出力の key_shape の原文: 検証結果一覧には入れない（植え込みの出力のみ）: inject.persist.<reader>.<k>.<滞在>.<共通|銘柄ごと> ／ 段 2: 読み手のオプションのうち 3 つ中 2 つ（H1 先10日ゲート ／ H3 先20日ゲート）は、cli/ の植え込みのコードを書き換えないと作れない。cli/ は [allowlist] write に入っていない。ステージ 3 もこの案を回せない。\n\n1. cli/planted_power.py:111 の one() は、run_mod.fold_buy_pct(..., selectors={SELECTOR: 全部使う（基準）}, detectors={}, ...) で呼んでいる。\n   選別器は固定で、検知器は空 ＝ ゲート（検知器）の読み手は、この経路では通らない。\n   読み手を切り替えるには one() に detectors ／ 手法名の引数を足す必要がある。\n   one() は cli.planted_power（iid）と cli.inject_power（persist ／ oracle）が共有していて、11/13・11/14 の出力と一致することが前提になっている。\n2. cli/inject_power.py:280 の main() と curve_persist() に --reader（lgbm ／ h1-gate10 ／ h3-gate20）を足し、上の one() に渡す必要がある。\n   ail/ideas/i<id>.py は ail.bootstrap が registry に登録するために読むだけ ＝ CLI の分岐はそこに置けない。\n3. n_trials_planned = 0・key_shape が空 ＝ 植え込みは cli.queue の実験ではない。\n   ランナーのステージ 3（cli.queue）では回らないので、config/queue/dev_20261202.toml に足せるものが無い。\n\n補足（手で進めるときの材料）:\n- 読み手のうち own × LightGBM だけは、コードを変えずに作れる見込み。\n  one() は exp[\"model\"] を registry.resolve で読むので、trade_own_ridge_a を写して model = LightGBM にした config/experiment/dev_* を\n  cli.inject_power --kind persist --experiment <それ> に渡せばよい。\n- ただし、それだけ作ると登録した structure（読み手 3 種類）とずれるので、作成中にはしていない。\n- 手動で進めるなら、上の 1・2 を足すときに「--reader の無い呼び方は 11/14 の persist の出力と 1 ビットも変わらない」を回帰テストで固定する。\n"
+build_attempts = 1

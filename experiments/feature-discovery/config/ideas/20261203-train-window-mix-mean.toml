@@ -1,0 +1,25 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261203-train-window-mix-mean"
+date = "2026-12-03"
+title = "同じ手法を訓練の窓 3 種類で学び、その買い% を平均する（合成オプション × 訓練の窓）"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-fable-5-2", cost_usd = 4.366, turns = 10, source = "reference", refs = ["old-data-relevance.md §5・§5-1", "feature-discovery/ledger.md §0", "dev-loop/register.md（20261111-fold-cut-shift・20261127-top-rows-midcap-long の行）", "config/names.toml の [mix]・[execution]"] }
+question = "訓練の窓（全部 ／ 直近 2,520 日 ／ 直近 1,260 日）の違いで fold 4 の成績が大きく割れた 2 本について、窓違いの 3 本を平均した買い% は、どの 1 本の窓にも依らない売買になるか。"
+structure = "既存の合成オプション `[[trading.mix]]`（combine = mean）のメンバーを「同じ手法 × 訓練の窓 3 種類」にする。持ち主は 1995 年からの表の 2 本（`trade_own_1995_ridge_a` の「全部使う」／ `sel_small4_1995` の「F2-2 RFE」）、メンバーは既存の config（持ち主自身 ＋ `window2520_…` ＋ `window1260_…`。表と分割点は同じ）。新しいコードは無く、config 2 本 ＋ queue ＋ `names.toml` の [mix] に表記 1 行。既存の `mix3-mean`（M1）との違い ＝ M1 は別の手法 3 本の平均、こちらは同じ手法の窓違い 3 本の平均。水準は窓の 3 種類を全部使う 1 通りだけ（重みは等分・窓の組を振らない）。⚠ 合成の config は持ち主の素の行も出す ＝ 既存の識別項目と同じなら再現として数えるだけ（新しい行は 2 手法 × θ 3 ＝ 6 と先に数える）。検算 ＝ メンバーの買い% が 2026-10-08 の窓の単体の実行と一致すること。"
+n_trials_planned = 6
+key_shape = ["own.mix3win-mean.ridge.shared~p1995-02-10", "own.f2-2-mix3win-mean.ridge.shared~p1995-02-10"]
+failure_modes = ["メンバーの `max_train_days` が合成の経路で読まれず、3 本とも同じ予測になる（配線。単体の実行との一致で検算する）", "平均で買い% の幅が縮み、θ 60 でほとんど持たなくなる（持つ日が減って B&H に負ける型）", "差の全部が fold 4（2020 年の急落を含む）の 1 つで決まり、θ で向きが逆になる（記録 §5-1 と同じ型）", "較正がメンバーごとに別々なので、平均した値が売買基準値の近くに張り付いて往復が増える"]
+prediction = "保有日率は 3 本の間に入る。fold 4 の差は窓 2,520 日の単体より小さくなるが、符号は θ で割れる。合成 − 全部 の対の差は 6 対とも |t| < 2。θ 50 のどちらかの行は平均が正で保留に入りうる。leak は跳ねる。"
+effort = "小"
+measurable = "測れる: 表・fold・検証日が同じ対の相手（全部 ／ 2,520 日 ／ 1,260 日の単体の行）が既にあり、fold 4 の差は単体で数千 bp の大きさで出ているので、平均でそれがどう動くかは fold ごとの差として読める。ただし対の差の平均は記録の検出限界（2.02 bp/日）の下の見込み。"
+touches = "新しいモジュールだけ（config/experiment 2 本 ＋ config/queue 1 本 ＋ names.toml の [mix] に 1 行。コードは触らない）"
+status = "共有コード変更"
+frame = "内"
+p_hold = 0.45
+p_positive = 0.45
+learn_if_null = "決着なしなら「窓の違いによる fold 4 の割れは、平均しても消えない ＝ どの窓のモデルも同じ時期に同じ向きに外している」と分かる。次は訓練の期間を変える案をやめ、評価期間の中で学び直す形（登録済みの共有コード変更の案）をサンドボックスで先に回す側に寄せる。"
+needed_effect = "保留以上には上乗せの平均 > 0 bp/fold が要る。メンバーの θ 50 の行は ＋559（1,260 日）／ −1,077（2,520 日）bp/fold で、平均がその間から数百 bp/fold 上に出る必要がある。対の差では 0.4 bp/日 級で、§2 の検出力の実測（日ごとの信号は 8.3 bp/日 でも採る 0%）には届かない見込み ＝ 保留に入るかは fold 4 の 1 つで決まる。"
+registered_at = "2026-12-03 01:03 PST"
+reference_mode = "組み合わせる"
+notes = "段 1 の出力の key_shape の原文: own.mix3win-mean.ridge.shared~p1995-02-10@θ ／ own.f2-2-mix3win-mean.ridge.shared~p1995-02-10@θ（θ ＝ 50 ／ 55 ／ 60。mix3win-mean は [mix] に足す新しい表記） ／ 段 2: cli/run.py の _mix_prepare（803〜805 行）が、メンバーの fold を切る splits.folds_by_dates にメンバーの [validation] max_train_days を渡していない。このため window2520_… ／ window1260_… をメンバーにしても訓練は「前の全部」のままで、3 本とも持ち主と同じ予測になる（レジストリの failure_modes の 1 本目そのもの）。要る変更は folds_by_dates の呼び出しに max_train_days=splits.max_train_days(mv) を足す 1 か所。"
+build_attempts = 1

@@ -96,6 +96,9 @@
 "H3 先20日ゲート（全列・学習・銘柄別土台差）" = "h3-gate20-centered-sym"
 "EW1 決算の推定日の前営業日から提出の翌営業日まで降りる（8-K 2.02・規則）" = "earn-window-out-a"   # レジストリ 20261202-earnings-window-out（2026-12-02・ail/ideas）
 "EW1 決算の推定日の5営業日前から提出の翌営業日まで降りる（8-K 2.02・規則）" = "earn-window-out-b"
+"PF1 60日の形のクラスタごとの先20日平均の順位（k-means・4個）" = "path-kmeans4-fwd20"   # レジストリ 20261202-path-cluster-regime（2026-12-03・ail/ideas。key_shape の path-kmeans<k> は k ＝ 8 が P1 と重なるので -fwd20 を付けた）
+"PF1 60日の形のクラスタごとの先20日平均の順位（k-means・8個）" = "path-kmeans8-fwd20"
+"PF1 60日の形のクラスタごとの先20日平均の順位（k-means・16個）" = "path-kmeans16-fwd20"
 "OP1 後から見て最適な持つ／休むの経路を当てる（own・学習・罰5bp）" = "opt-path-c5"   # レジストリ 20261128-hindsight-path-label（2026-11-29・ail/ideas）
 "OP1 後から見て最適な持つ／休むの経路を当てる（own・学習・罰100bp）" = "opt-path-c100"
 "経路と同じ滞在の乱数の局面（罰5bp）" = "rand-opt-path-c5"       # 基準線（数えない）。レジストリ 20261128-hindsight-path-label

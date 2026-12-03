@@ -1,0 +1,8 @@
+# ⚠ 開発ループの晩の queue（rules.md 31 章。cli.devloop が書く）。晩 2026-12-03・案 20261202-earnings-window-out, 20261202-path-cluster-regime・机上の持ち越し 0・数える 11
+# ⚠ 回すと決めたのは結果を見る前（登録簿の registered_at）。表は作り直さない（features_from）。
+experiments = ["dev_earnings_window_out", "dev_path_cluster_regime"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 5400

@@ -1,0 +1,25 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261203-macro-release-calendar"
+date = "2026-12-03"
+title = "マクロ指標の公表日（FOMC・CPI・雇用統計）の暦の列を、表を作り直さずに検知器の中で足す"
+kind = "データ"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-fable-5-2", cost_usd = 4.366, turns = 10, source = "reference", refs = ["dev-loop/register.md（20261108-edgar-8k-event-flags・20261112-wiki-pageview-layer・20261202 の行）", "config/names.toml の [learner]（規則（学習なし）・ロジスティック回帰の登録の仕方）", "feature-discovery/ledger.md §0"] }
+question = "事前に日付が決まっている市場全体のイベント（FOMC の結果公表・CPI・雇用統計）の「翌営業日が公表日か」「公表日まで何日か」を own の列に足すと、買い% と売買は動くか。"
+structure = "新しい静的な日付の表 `config/dataset/macro_calendar.toml`（2018〜2026 年の、予定された FOMC の結果公表日・CPI の公表日・雇用統計の公表日）。出どころは federalreserve.gov ／ bls.gov の公表済みの予定表（米国政府の公開情報。⚠ 手で写す ＝ 自動取得のコードは足さない・臨時会合と事後に延期された日は「事前に公表されていた予定日」で書く）。検知器（`ail/ideas/`）が行の `ts` から 6 列（翌営業日が公表日かのフラグ 3 本 ＋ 公表日までの営業日数〔上限 10〕3 本）を作り、own 35 列に足して学ぶ ＝ 研究用のテーブルは作り直さない。学習器の種類は 2 つ（Ridge ／ LightGBM ＝ 線形と、フラグ × own の組み合わせを拾える非線形）。対の相手 ＝ 同じ表・同じ分割点の own × Ridge ／ own × LightGBM の既存の行。対照 ＝ leak に加えて、同じ本数の日付を乱数でずらしたダミーの暦（基準線・数えない）。既存との違い ＝ `cal_`（曜日・月末）は暦の位置だけ、`ern_` ／ `evt` は会社ごとのイベントで、市場全体のマクロの公表日の列は無い。"
+n_trials_planned = 6
+key_shape = ["own.mac-cal.ridge.shared", "own.mac-cal.lgbm.shared"]
+failure_modes = ["フラグが立つ行は全体の約 1 割で、全銘柄に同じ値の列 ＝ Ridge では買い% がほとんど動かず対の相手と同じ売買になる", "LightGBM では公表日の前後で全銘柄が同時に売買基準値を跨ぎ、往復が増えて費用で消える", "延期・変更された公表日を事後の日付で書いてしまい leak になる（予定表の版を記録して防ぐ）", "列の抽出の乱数が列の数で変わり、LightGBM の差が「暦の情報」と分けられない（transform-into-detectors の §3 と同じ型 ＝ ダミーの暦との差で読む）"]
+prediction = "Ridge の 3 行は対の相手との差がほぼ 0（買い% の相関 0.99 以上）。LightGBM の 3 行は取引が 1〜2 割増え、対の差は |t| < 2・ダミーの暦との差も 0 の周り。6 行とも落とす。leak は跳ねる。"
+effort = "中"
+measurable = "測れる: 表・銘柄・分割点が同じ対の相手があり、違いは 6 列だけなので fold 対の差とダミーの暦との差が取れる。ただし列が動く行は約 1 割で、対の差は数十 bp/fold の級 ＝ 検出限界の下の見込み。読めるのは「数百 bp/fold の級ではない」ことと、買い% ／ 取引回数が動いたかどうか。"
+touches = "新しいモジュールだけ（ail/ideas/ の検知器 1 本 ＋ config/dataset の静的な日付の表 ＋ config ＋ names.toml に 1 行）"
+status = "登録"
+frame = "外"
+p_hold = 0.08
+p_positive = 0.48
+learn_if_null = "差なしなら「全銘柄に共通の日付の列を層として足す形は、この読み手では売買に写らない」と分かる（会社ごとのイベントの層 2 本の差なしと合わせて、イベントの列を足す型を閉じる材料になる）。次に市場全体のイベントを試すなら、列ではなく「持つ日を決める規則」（共有コード変更の器）の側で、サンドボックスに回す。"
+needed_effect = "行ごとの信号として、フラグの立つ行（全体の約 1 割）だけで効く場合、全行にならした強さで 20 bp/日 級（§2 の合成の実測で採る 40%）が要る ＝ フラグの行では 1 日あたり 100 bp を超える偏りに当たる。本物のリターンでは 8.3 bp/日 でも保留 0% だったので、届かない見込み（単位は bp/日）。"
+registered_at = "2026-12-03 01:03 PST"
+reference_mode = "避ける"
+notes = "段 1 の出力の key_shape の原文: own.mac-cal.ridge.shared@θ ／ own.mac-cal.lgbm.shared@θ（θ ＝ 50 ／ 55 ／ 60。mac-cal は [method] に足す新しい表記） ／ 段 2 1 回目: 出力に experiments が無い"
+build_attempts = 1

@@ -1,0 +1,11 @@
+# ⚠ 開発ループ（2026-12-03 ステージ 2）。レジストリ 20261202-path-cluster-regime。
+#    回すと決めたのは結果を見る前（registered_at 2026-12-02 01:02 PST）。
+#    数: PF1 × k 4 ／ 8 ／ 16 × θ 50 ／ 55 ／ 60 ＝ 9（基準線は数えない）。
+#    テーブルは作り直さない（features_from = trade_ownseq_ridge_a）。
+#    ⚠ ステージ 2 は Bash なし ＝ テストと `--dry-run` はランナーが流す（通らなければこのファイルごと捨てられる）。
+experiments = ["dev_path_cluster_regime"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 3600     # 見積り 約 5 分【推測。k-means（n_init 10）× k 3 × fold 5 × 本番 ＋ leak。P1 の k 8 が 1 本ぶん】の 10 倍以上

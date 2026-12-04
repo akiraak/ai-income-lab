@@ -1,0 +1,47 @@
+# ⚠ **開発ループのレジストリ `20261204-analog-regime-knn`（参考なし・枠の外）**（rules.md 31 章・記録 dev-loop.md・事前固定はレジストリ）。
+#    dev_cs_state_analog_knn（＝ trade_own_ridge_a と同じ own_2018 のテーブル・同じ分割点）のコピー。違いは検知器だけ（基準線「乱数の K 日」は外した）:
+#    日ごとの断面の要約 18 成分（own_ret ／ own_vol ／ own_vratio の 5 ／ 20 ／ 60 日 ＝ 9 列の、全銘柄の中央値と四分位の幅）が近い訓練分割の K 日
+#    （K ＝ floor(√訓練の日数)・先 20 日が訓練の中で確定している日だけ・互いに 20 営業日以内の日は近いほう 1 つに間引く）の
+#    「その銘柄の先 20 日が正だった割合」を Platt 較正して買い% にする規則 AK1（学習器なし。ail/ideas/i20261204_analog_regime_knn.py）× θ 3 ＝ 3 検証。
+#    対の相手 ＝ 同じテーブル・同じ分割点の own × Ridge（trade_own_ridge_a の既存の行。ここでは回し直さない）。
+#    ⚠ model の Ridge は識別項目の表記のためだけ（AK1 は呼ばない ＝ KN1 ／ RG1 ／ A1 ／ P1 と同じ都合）。レジストリの key_shape の学習器「knn」は
+#    表記が無いので、名前は own.a1-analog-knn.ridge.shared@θ になる。
+#    ⚠ 状態はテーブルの own 列から検知器の中で作る（own_2018 に y_fwd_20 は無い ＝ 先 20 日は訓練分割の y の 20 本の和。テーブルは作り直さない）。
+#    leak 対照は queue の leak = true（LEAK_ 列の断面平均を状態の成分に足す。⚠ テーブルの LEAK_ は翌日の値 ＝ 先 20 日の値ではないので、跳ね方は小さいかもしれない）。
+#    ⚠ レジストリの「数えない診断」（続く局面の植え込みをこの検知器に通す）は cli/inject_power.py の書き換えが要り、ステージ 2 の allowlist の外 ＝ 作っていない。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-04 01:05 PST）**。
+name = "dev_analog_regime_knn"
+dataset = "daily"
+horizon = 1
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ テーブルは作り直さず own_2018 のものを読む（13-8。trade_own_ridge_a と同じテーブル）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = ["AK1 断面の要約が似た過去の日の先20日の上がる割合（近傍法・間引き・較正）"]
+k = 16
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定。結果を見て動かさない（rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

@@ -1,0 +1,8 @@
+# ⚠ 開発ループ（2026-12-04 ステージ 2）。レジストリ 20261204-analog-regime-knn。
+#    回すと決めたのは結果を見る前（registered_at 2026-12-04 01:05 PST）。数: AK1 × θ 50 ／ 55 ／ 60 ＝ 3。基準線の追加なし。テーブルは作り直さない（features_from = own_2018）。
+experiments = ["dev_analog_regime_knn"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 1800     # 見積り 約 1〜2 分【推測。学習器なし・近傍法（評価の日 × 候補の日の距離 ＋ 間引きのループ ＋ 較正 1 回）× 5 fold × 本番 ＋ leak ＝ KN1（dev_20261127）と同じ規模】

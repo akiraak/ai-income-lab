@@ -1,0 +1,11 @@
+# ⚠ 開発ループ（2026-12-05 ステージ 2）。レジストリ 20261205-novelty-rest-own ／ 20261205-refit63-in-detector。
+#    回すと決めたのは結果を見る前（registered_at 2026-12-05 01:02 PST）。
+#    数: NV1 2 本 × θ 50 ／ 55 ／ 60 ＝ 6（基準線〔数えない〕＝ 乱数で休む 10 本）＋ 63 日ごと学び直しの H1 ／ H3 2 本 × θ 3 ＝ 6 ＝ 合計 12。
+#    テーブルは作り直さない（features_from = own_2018 ／ trade_own_fwdmulti_a）。
+experiments = ["dev_novelty_rest_own", "dev_refit63_in_detector"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 3600     # 見積り 合計 約 3〜5 分【推測】: dev_novelty_rest_own 約 1〜2 分（学習器なし）＋ dev_refit63_in_detector 約 1〜2 分
+                         # （Ridge のゲート 2 本 × 1 fold あたり約 7 ブロックの学び直し × 5 fold × 本番 ＋ leak。horizon_roles1 ＝ 検知器 5 本で 16 秒【実測】の約 3 倍）

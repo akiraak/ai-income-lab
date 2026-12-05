@@ -1,0 +1,24 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261205-analog-knn-power"
+date = "2026-12-05"
+title = "ラベルを使わずに「似た局面」を探す読み手（最近傍の日）と、その読み手の検出力の実測"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-fable-5-2", cost_usd = 1.629, turns = 1, source = "independent", refs = [] }
+question = "線形の読み手は続く局面を売買に写さないと実測されている。過去の市場全体の状態が似ている日を最近傍で探し、その後の値動きから買い% を作る読み手は、植え込んだ続く局面をどの大きさから拾うか。同じ読み手を本物の表に当てると何が出るか。"
+structure = "新しい検知器 analog（日ごとの市場の状態ベクトル ＝ 全銘柄の過去 20 ／ 60 日のリターンとボラティリティの断面の要約。訓練分割の中から状態が近い K 日を探し、その後 W 日に上がった割合を較正して買い% にする。K と W と状態の作り方は回す前に 1 組に固定）。ステップ 1 ＝ 続く局面の植え込み（k の種類: 0 ／ 損益分岐の近く ／ その 2 倍・期待滞在 20 ／ 60 営業日）をこの読み手に通し、保留以上の割合を出す（植え込みは数えない ＝ 規約 2 の基準線と同じ扱い）。ステップ 2 ＝ 本物の表に当てて θ 3 水準を数える。ステップ 1 の結果でステップ 2 の設定を変えない。leak 対照を並べる。"
+n_trials_planned = 3
+key_shape = ["own.analog-knn.knn.shared"]
+failure_modes = ["最近傍が直近の日に偏り、パージの外でもほぼ同じ日を引く", "買い% が訓練の上がる割合の近くに貼りつき、幅 20 点のゲートに届かない", "状態ベクトルの次元が高く、近さが意味を持たない", "植え込みは拾うが本物では毎日持つだけになり、B&H と同じ動きになる"]
+prediction = "植え込みでは損益分岐の 2 倍の k で保留以上が半分を超え、損益分岐の近くでは 2 割前後。本物の表では買い% の幅が狭く、θ 50 はほぼ持ち続ける形で上乗せは 0 の少し下、θ 60 はほぼ持たずに大きく負ける。素の own × Ridge との対の差は fold で符号が割れる。"
+effort = "中"
+measurable = "測れる: ステップ 1 は強さの分かった信号に対する割合なので検出限界に依らず数字が出る。ステップ 2 は持つ日を変える形で、数百 bp/fold の差なら見える。"
+touches = "新しいモジュールだけ（検知器 analog ＋ 植え込みに読み手を差し替えるスクリプト）"
+status = "登録"
+frame = "外"
+p_hold = 0.15
+p_positive = 0.45
+learn_if_null = "植え込みを拾えるのに本物で差なしなら、本物の表には損益分岐を超える大きさの続く局面がこの状態の作り方では見えないと分かる。植え込みも拾えなければ、読み手の検出力を先に上げる必要があると分かり、次は状態ベクトルを外生の系列に替えた版を新しい処置として登録する。"
+needed_effect = "続く局面で k ≈ 3.4〜5.1 bp/日 以上（持つ局面と休む局面の日次リターンの差で約 7〜10 bp/日）を、この読み手が買い% に写せること。単位は bp/日。完全に読めた場合の実測には届く大きさだが、この読み手が写せるかは未測定 ＝ ステップ 1 がその数字を出す。"
+registered_at = "2026-12-05 01:04 PST"
+notes = "段 1 の出力の key_shape の原文: own.analog-knn.knn.shared@θ ／ 段 2 1 回目: 出力に experiments が無い（s). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.\",\"type\":\"result\",\"duration_ms\":）"
+build_attempts = 1

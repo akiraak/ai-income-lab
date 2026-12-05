@@ -1,0 +1,24 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261205-cftc-cot-regime"
+date = "2026-12-05"
+title = "CFTC の建玉報告（週次）から相場の局面を作り、学習器を通さずに持つ ／ 休むを決める"
+kind = "データ"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-fable-5-2", cost_usd = 1.629, turns = 1, source = "independent", refs = [] }
+question = "当てるものを翌日の方向から週単位で続く局面に変える。株価指数先物・VIX 先物・米国債先物の投機筋の建玉（週 1 回公表）の位置で、全銘柄を持つ週と休む週を分けると、対 B&H の上乗せが出るか。"
+structure = "新しい取得元 cftc（公開の Commitments of Traders・週次・新しいディレクトリに保存。研究用の日足は触らない）と新しい層 cot_（列の種類: 投機筋の純建玉の過去 N 週の中の分位 ／ 前週との差。対象の先物の種類は S&P 500・VIX・10 年債の 3 つを回す前に固定）。as-of は公表日の翌営業日から。買い% は学習器を通さず、訓練分割の中で決めた向き（分位が高いと持つ ／ 休む）で分位をそのまま 0〜100 に写す。全銘柄に共通の合図。θ 3 水準 × 合図 1 本（3 つの先物の分位の平均）を数える。基準線として同じ保有日率の乱数の局面（シード 5・数えない）を置く。leak 対照 ＝ 公表前の日付から使う版。⚠ CFTC は米国政府の公開データだが、自動取得の決まり（頻度・User-Agent）を取得の前に確かめ、利用者の了承を取る。"
+n_trials_planned = 3
+key_shape = ["cot.cot-pctl.rule.shared"]
+failure_modes = ["訓練分割で決めた向きが fold ごとに反転する", "休む週が上げ相場に当たり、取り逃しが避けた下げを上回る", "公表の遅れ（火曜時点の建玉を金曜に公表）の扱いを誤り leak になる", "報告の区分の変更で系列に段差がある"]
+prediction = "上乗せの平均は負寄りで、下げの時期を含む fold だけ正。fold の符号は 2〜3 対 2〜3 に割れる。同じ保有日率の乱数の局面との差は |t| < 2。公表前から使う leak 対照は小さくしか跳ねない（週次の建玉は翌日の方向をほとんど含まないため）＝ 配線の確認には未来のリターンを混ぜた列の対照も並べる。"
+effort = "中"
+measurable = "測れる: 持つ日を変える形なので単位は bp/fold。局面をそのまま買い% にする形は §2 の「完全に読めた場合」と同じ読み方ができ、持つ週と休む週の日次リターンの差が約 7〜10 bp/日 あれば保留以上に届く。"
+touches = "新しいモジュールだけ（取得元 cftc ＋ 層 cot_ ＋ 規則の検知器。新しいデータは新しいディレクトリ）"
+status = "登録"
+frame = "外"
+p_hold = 0.3
+p_positive = 0.5
+learn_if_null = "乱数の局面と区別がつかなければ、週次の建玉の位置には全銘柄を休む週を選ぶ情報が見えないと分かる。次は同じ規則の形のまま、休む代わりに持つ量を半分にする形か、銘柄ごとの公開系列（SEC の受渡不履行の記録）へデータを替える。"
+needed_effect = "持つ局面と休む局面の日次リターンの差で約 7〜10 bp/日（§2 の損益分岐 k ≈ 3.4〜5.1 bp/日 に当たる）。fold に直すと、休んだ日に取り逃す 585〜878 bp/fold を超える下げを避けること。単位は bp/fold。届くかは局面の滞在の長さしだいで、週次の系列なので滞在 5 営業日以上は構造から満たすが、差の大きさが届く見込みは半分以下。"
+registered_at = "2026-12-05 01:04 PST"
+notes = "段 1 の出力の key_shape の原文: cot.cot-pctl.rule.shared@θ（入力データ cot・学習器なしの規則） ／ 段 2 1 回目: 出力に experiments が無い（s). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.\",\"type\":\"result\",\"duration_ms\":）"
+build_attempts = 1

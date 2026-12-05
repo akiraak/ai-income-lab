@@ -1,0 +1,50 @@
+# ⚠ **開発ループのレジストリ `20261205-refit63-in-detector`（参考あり・枠の内）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261205-refit63-in-detector.toml`）。
+#    `trade_own_fwdmulti_a` のコピー。違いは検知器だけ: fold の初日に 1 度だけ学ぶ H1 ／ H3 の代わりに、評価期間の中で 63 営業日ごとに学び直す
+#    「H1 ／ H3 先W日ゲート（全列・学習・63日ごと学び直し）」2 本（`ail/ideas/i20261205_refit63_in_detector.py`）× θ 50 ／ 55 ／ 60 ＝ 6 検証。
+# ⚠ **表は `trade_own_fwdmulti_a` を `features_from` で借りる**（13-8。`y_fwd_10 ／ 20` が要る）。
+#    対の相手 ＝ `trade_own_fwdmulti_a` の H1 ／ H3（同じ表・同じ分割点・同じ学習器・同じ列 ＝ `fwd_columns = "own"`）。
+#    配線の検査 ＝ ブロック長を評価期間より長くすると既存の H1 ／ H3 と bit で同じ ＋ 訓練に足した行のラベル確定日 < ブロックの初日（テストと実行時の確認）。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-05 01:02 PST）**。ブロック長 63・先の期間 10 ／ 20 は事前固定。結果を見て振らない。
+name = "dev_refit63_in_detector"
+dataset = "daily"
+horizon = 1                    # ⚠ 損益のラベルは 1 日のまま
+cost_bp = 5.0
+features_from = "trade_own_fwdmulti_a"   # ⚠ 表は作り直さない（13-8）
+start_date = "2018-01-31"      # ⚠ 元の表と同じ
+
+feature_layers = ["own", "trend"]   # ⚠ 元の表と同じ（trend 層は読まない ＝ fwd_columns = own）
+label_scales = [5, 10, 20, 40]      # ⚠ 元の表と同じ
+targets = "all"
+
+horizon_min = 86400.0          # ⚠ 元の表と同じ（パージ = 60 日 × 1440 分）
+bar_minutes = 1440.0
+
+detectors = [
+  "H1 先10日ゲート（全列・学習・63日ごと学び直し）",   # レジストリ 20261205-refit63-in-detector（ail/ideas）
+  "H3 先20日ゲート（全列・学習・63日ごと学び直し）",
+]
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[model_args]
+fwd_columns = "own"            # ⚠ own 35 列だけ（25-1 の 2）。対の相手と同じ
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）。結果を見て動かさない（rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+trend_windows = [20]           # ⚠ 元の表と同じ
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

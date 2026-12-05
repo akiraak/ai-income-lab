@@ -1,0 +1,22 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261205-rest-in-market-sim"
+date = "2026-12-05"
+title = "休む資金を現金に置かず市場に戻すシミュレーター（常に全額を持ち、合図は配り方だけを変える）"
+kind = "検証方式"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-fable-5-2", cost_usd = 1.629, turns = 1, source = "independent", refs = [] }
+question = "買い% が低い銘柄の資金を現金に置かず、残りの銘柄（または 63 本の等加重）へ戻す形にすると、対 B&H の上乗せは「持つ日の少なさによる取り逃し」を除いた選択の効果だけになる。その形で同じ合図は上乗せを出すか。"
+structure = "シミュレーターに新しいオプション rest_into を足す（種類: cash ＝ 既定 ／ held ＝ 持っている銘柄へ等分 ／ universe ＝ 全銘柄の等加重へ）。無い config は 1 ビットも変わらない。検証方式の変種として識別項目に残す。合図は素の own × Ridge の買い% をそのまま使い、θ 3 水準 × rest_into 1 種類（universe）だけを数える。費用は入れ替えた金額に 5bp。同じシミュレーターに強さの分かった植え込み（行ごとに独立 ／ 続く局面）を通して検出力を先に測る（植え込みは数えない）。leak 対照を並べる。"
+n_trials_planned = 3
+key_shape = ["own.<既存の作り方>.ridge.shared~rest-universe"]
+failure_modes = ["休む銘柄が少なく重みがほぼ等加重のままで、B&H との差が費用だけになる", "毎日の入れ替えの費用が選択の効果を上回る", "評価期間の頭を全額現金とする既定とぶつかり、初日の建て方で差が出る", "leak 対照が跳ねない（重みの計算に当日の合図が正しく入っていない）"]
+prediction = "現金に置く素の行との対の差は 5 fold とも正（取り逃しが消えるぶん）。対 B&H の上乗せは 0 の少し下（入れ替えの費用ぶん）で fold の符号は割れる。leak 対照は現金に置く形より大きく跳ねる。"
+effort = "中"
+measurable = "測れる: 取り逃し（585〜878 bp/fold）が構造から消えるので、残る差は選択の効果と費用だけになる。ただしこのシミュレーターでの検出力は未測定なので、植え込みで先に測ってから読む。"
+touches = "共有の経路: ail/validation（シミュレーターの新しいオプション）・ail/catalog.py・ail/names.py（変種の表記）"
+status = "共有コード変更"
+frame = "外"
+p_hold = 0.35
+p_positive = 0.85
+learn_if_null = "取り逃しを消しても上乗せが 0 の周りなら、素の合図には銘柄を選ぶ情報が費用ぶんも無いと分かる。次は合図の側ではなく、入れ替えの頻度（週 1 回だけ配り直す）を新しい処置として登録する。"
+needed_effect = "行ごとの信号で、選んだ銘柄と外した銘柄の翌日リターンの差が約 1 bp/日 以上（1 日に資金の 1 割を入れ替えると費用が約 0.5 bp/日 ≈ 210 bp/fold になる想定）。単位は bp/日。§2 の実測は現金に置くシミュレーターのものなので、この形で届くかは未測定 ＝ 植え込みを同じシミュレーターに通して先に確かめる。"
+notes = "段 1 の出力の key_shape の原文: own.<既存の作り方>.ridge.shared~rest-universe@θ（検証方式の変種: 閾値売買（休む資金を市場へ））"

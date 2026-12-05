@@ -1,0 +1,27 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261205-refit63-in-detector"
+date = "2026-12-05"
+title = "先 10 ／ 20 日ゲートを、評価期間の中で 63 営業日ごとに学び直す検知器（検知器の中だけで学び直す）"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-fable-5-2", cost_usd = 4.32, turns = 9, source = "reference", refs = ["dev-loop.md §15-2〜§15-4", "dev-loop/register.md（20261111-fold-cut-shift・20261112-refit-inside-fold・20261126-refit63-within-fold の行）", "horizon-roles-trader.md（見出しのみ: §0-6・§2-1）", "feature-discovery/ledger.md §0", "config/names.toml [method]"] }
+question = "机上は fold の初日に 1 度だけ学ぶ形で、本番は毎日学び直す。この違いを検知器の中だけで埋めたとき、同じ表・同じ分割点の既存のゲートの行との対の差がどちら向きにどれだけ出るか。"
+structure = "新しい検知器 2 本を ail/ideas に足す（共有コードは触らない）:「H1 先10日ゲート（全列・学習・63日ごと学び直し）」「H3 先20日ゲート（全列・学習・63日ごと学び直し）」。評価期間を 63 営業日のブロックに切り、各ブロックの初日 b に、訓練 ＝ tr ＋ te のうち先 W 日のラベルが b より前に確定している行（cli.predict と同じ決まり）で既存のゲートの関数を呼び直し、そのブロックの行の買い% だけを返す（較正もブロックごと）。水準の種類 ＝ 先の期間 2 種（10 ／ 20 日）× ブロック長 1 種（63 営業日に固定）× θ 3。対の相手 ＝ 同じ表・同じ分割点の既存の行 own.h1-gate10 ／ own.h3-gate20。配線の検査 ＝ ブロック長を評価期間より長くすると既存の H1 ／ H3 と bit で同じ ＋ 訓練に入れた行のラベル確定日 < b の assert。leak 対照は既存と同じ形で並べる。併記（数えない）＝ fold ごとの対の差・ブロックの境目の日の売買の数・保有日率。既存との違い: 既存の H1 ／ H3 は fold の初日に 1 度だけ学ぶ。登録済みの学び直しの 2 本（20261112-refit-inside-fold ／ 20261126-refit63-within-fold）は検証方式の変種（共有コード変更）で未実行、こちらは検知器の登録名が変わるだけ。"
+n_trials_planned = 6
+key_shape = ["own.<h1-gate10-refit63", "h3-gate20-refit63>.ridge.shared"]
+failure_modes = ["te の行のラベルを訓練に入れるときにパージを誤り、b より後に確定するラベルが混ざる（leak）", "較正をブロックごとに解き直すので境目で買い% の水準に段ができ、境目の日に売買が集中して費用で消える", "買い% の幅が狭いまま（ゲート未通過）で、学び直しても「ほぼ毎日持つ」が変わらず対の差が 0 に潰れる", "計算がブロックの数（約 7 倍）だけ重くなり 1 晩の時間の上限に当たる"]
+prediction = "対の差は fold ごとに符号が割れて |t| < 2。下げの後の戻りを含む fold では学び直す側が正、上げが続く fold ではほぼ 0。6 行のうち保留が 1〜2 行・採る 0。leak は既存のゲートと同じく跳ねる。"
+effort = "小"
+measurable = "測れる: 対の相手が同じ表・同じ分割点の既存の行なので、fold 対の差が数百 bp/fold なら見える（それ未満は測れない）"
+touches = "新しいモジュールだけ"
+status = "回した"
+frame = "内"
+p_hold = 0.35
+p_positive = 0.55
+learn_if_null = "差なしなら「机上は fold の初日に 1 度だけ学ぶ ＝ 本番と違う」という注意書きは、ゲートの形ではこの指標で見える大きさの差を作らないと分かり、切れ目に依る行の原因は学び直しの頻度以外（ラベルの期間・較正の解き方）で次の案を立てる。差が出た fold があれば、その fold のブロックごとの保有日率を記録に残し、検証方式の変種の 2 本をサンドボックスで作るときの対照に使う。"
+needed_effect = "単位は bp/fold（持つ日を変える形）。対の差で数百 bp/fold が要る。学び直しで持つ ／ 休むが入れ替わる日が fold の 1 割（約 40 日）なら、その日の平均リターンの差が 7〜10 bp/日 以上【推測】＝ §2 の「完全に読めた場合の損益分岐」と同じ級。届く見込みがあるのは下げと戻りを両方含む fold だけで、5 fold の符号がそろう見込みは低い。"
+registered_at = "2026-12-05 01:02 PST"
+reference_mode = "避ける"
+notes = "段 1 の出力の key_shape の原文: own.<h1-gate10-refit63 ／ h3-gate20-refit63>.ridge.shared@θ"
+runs = ["2026-12-05T01-21-25_dev_refit63_in_detector"]
+build_attempts = 1
+experiments = ["dev_refit63_in_detector"]

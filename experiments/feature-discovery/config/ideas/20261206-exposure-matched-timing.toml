@@ -1,0 +1,23 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261206-exposure-matched-timing"
+date = "2026-12-06"
+title = "上位の行に「持つ日の割合をそろえた乱択」の分位を併記する"
+kind = "物差し"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.67, turns = 1, source = "independent", refs = [] }
+question = "検証結果一覧の上位の行の上乗せは、売買のタイミングの情報なのか、単に持つ日の割合（現金の割合）の違いなのかを、行ごとに数字で分けられるか。"
+structure = "診断の列を足すだけ（判定・n_trials・順位は変えない）: 各行について、同じ銘柄・同じ fold ごとの持つ日の割合・同じ平均保有日数で、持つ日をランダムに置いた売買を 200 本作り、その行の上乗せがその分布のどの分位にあるかを出す。持ち方の並び方の種類 ＝ 「日をばらばらに置く」と「保有の塊をそのまま動かす」の 2 種類を事前に固定。対象は選ぶステージの上位 3 ＋ 既存の「採る」1 行 ＋ 保留の行。基準線と同じく数えない。"
+n_trials_planned = 0
+key_shape = ["新しい識別項目なし"]
+failure_modes = ["上位の行は持つ日がほぼ 100% なので、乱択との差が出る余地が無く分位が 0.5 の周りに固まる", "保有の塊を動かす種類では、fold の端で塊が切れて持つ日の割合がそろわない", "200 本では分位の幅が粗く、上位の行どうしの区別がつかない"]
+prediction = "上位の行の多くは「日をばらばら」の種類で分位 0.8 以上、「塊を動かす」の種類で 0.5〜0.7 に下がる（下げの時期にたまたま降りていた塊の効果が、塊を動かすと半分ほど再現される）。"
+effort = "小"
+measurable = "測れる: 新しい検証を数えずに、既にある行の上乗せを分解するだけ。行ごとの分位は 5 fold の上乗せの合計から出せる"
+touches = "新しいモジュールだけ（cli/ に読むだけの診断の CLI を足す・研究の DB の buy_pct.parquet を読む）"
+status = "共有コード変更"
+frame = "内"
+p_hold = 0.0
+learn_if_null = "分位が 2 種類とも 0.5 の周りなら、上位の行の上乗せは持つ日の割合で説明でき、タイミングの情報は見えないと分かる。次は選ぶステージの併記にこの分位を加え、新しい案の needed_effect をこの乱択の分布の幅から決める。"
+needed_effect = "新しい検証が無いので保留以上は出ない（0）。分位が 0.95 を超えるには、乱択の分布の標準偏差（持つ日 8 割なら 200〜400bp/fold と見込む）の約 2 倍の上乗せが要る。§2 の実測は器と判定の性質の話で、この診断はその分解なので直接は比べられない"
+registered_at = "2026-12-06 01:02 PST"
+notes = "段 1 の出力の key_shape の原文: 新しい識別項目なし（既存の行に診断の列 timing_pct_shuffle ／ timing_pct_block を足す） ／ 段 2: 新しい検知器・層・学習器の登録ではなく、読むだけの診断の CLI（cli/ の新しいファイル）と、選ぶステージの併記の列（cli/select_candidates.py の timing_pct_shuffle ／ timing_pct_block）が要る。どちらも config/devloop.toml の [allowlist] write の外。ail/ideas/i<id>.py に置いても registry から呼ばれる経路が無く、ステージ 3（cli.queue）は検証の行を回すだけなので、n_trials 0 のこの案では何も実行されない。乱択の売買 200 本 × 2 種類を作るには simulate ／ simulate_topk を持つ日の割合と保有の塊に合わせて呼び直す必要がある。既存の乱択ゲート（cli/run.py の checks）や perm_fill と同じ層の変更になるので、作るなら手動かサンドボックスで、cli/<新しい診断>.py と select_candidates の併記を足す形にする。"
+build_attempts = 1

@@ -1,0 +1,24 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261206-cluster-drift-revert"
+date = "2026-12-06"
+title = "ラベルなしで見つけた銘柄グループからのずれが戻るか"
+kind = "データ"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.67, turns = 1, source = "independent", refs = [] }
+question = "ラベルを使わず、直近 252 日のリターンの相関で 63 本をグループに分け、銘柄がグループの平均から離れた分が先 5 日で戻るかを当てる。"
+structure = "新しい層 clu_（新しいモジュール・接頭辞 clu_）: 訓練分割だけで相関行列を作り、階層クラスタリングで k 個に分ける（k の種類 ＝ 「固定の小さい数」と「距離のしきい値で決まる数」の 2 種類を事前に固定）。列 ＝ 銘柄の直近 1 ／ 5 ／ 20 日リターン − グループの平均（3 列 × 2 種類）。ラベルは y_fwd_5 − グループの y_fwd_5 の平均。学習器 Ridge・θ 50 ／ 55 ／ 60。fold ごとに分け直す。層が無い config は 1 ビットも変わらない。"
+n_trials_planned = 6
+key_shape = ["own+clu.clu-revert5-<k種類>.ridge.shared"]
+failure_modes = ["グループがセクター ETF とほぼ同じになり、rel_ の層の言い換えになる", "グループの平均からのずれは戻らず、むしろ続く（モメンタム）ので、符号が fold で反転する", "fold ごとにグループの中身が変わり、同じ列名でも中身が違うので学習が安定しない"]
+prediction = "上乗せの平均は 0 の周り（±150bp/fold）、5 fold の符号は 2〜3 個が正。k を距離のしきい値で決める種類は fold 3（2022 年）でグループが 1〜2 個に潰れ、その fold だけ差が消える。leak 対照は跳ねる。"
+effort = "中"
+measurable = "測れる: ずれの戻りが 5 日で数十 bp 規模なら、閾値売買の上乗せは数百 bp/fold になりうる。ラベルは先 5 日の超過なので日ごとに独立な信号より続く形に近い"
+touches = "新しいモジュールだけ（ail/ideas/ の層・ラベルは y_fwd_5 との差を層の側で作る）"
+status = "共有コード変更"
+frame = "外"
+p_hold = 0.3
+p_positive = 0.45
+learn_if_null = "差なしなら、データから見つけたグループは既にあるセクター ETF との相対（rel_）以上の情報を持たないと分かる。次はグループからのずれの大きさではなく、グループの入れ替わり（銘柄が別のグループへ移る日）を当てるものに変える。"
+needed_effect = "先 5 日で 20〜30bp のずれの戻り（日に直すと 4〜6bp/日・続く形）。§2 の「完全に読めた場合」の損益分岐 3.4〜5.1bp/日 と同じくらいだが、読み手は own × Ridge と同じ型なので、§2 の実測（続く局面を売買に写さない）からは届かない見込みが大きい"
+registered_at = "2026-12-06 01:02 PST"
+notes = "段 1 の出力の key_shape の原文: own+clu.clu-revert5-<k種類>.ridge.shared@θ ／ 段 2: ① ラベルの変更（y_fwd_5 − グループの y_fwd_5 の平均）: 訓練のラベルは ail/validation/prep.py の train_label（48 行目）が決める。受け付ける値は xs_excess ／ vol_scaled だけで、ほかは SystemExit。層から訓練のラベルを差し替える仕組みは無い（登録の touches「ラベルは層の側で作る」は成り立たない）。新しいラベルの種類を足すには prep.py（forbid の ail/validation）に分岐を足し、検証方式の変種として ail/catalog.py の threshold_style と ail/names.py の名前（例 ~clu-label）も要る。前例 20261025-xs-excess-label ／ 20261101-vol-scaled-label と同じ形。\n② fold ごとに分け直すクラスタリング（訓練分割だけで相関行列 → 階層クラスタリング）: 層は cli/build.py の assemble が全期間の表として 1 度だけ作り、fold の分割点を知らない。層で作ると全期間の相関でグループを決めるので、評価期間の情報が漏れる（leak）。訓練分割だけで作るには、cli/run.py の fold_buy_pct で tr を受けて列を足す差し込み口が要る（prep.augment ＝ transform オプションは表の全列を読む検知器だけに届き、own × Ridge の経路には届かない ＝ rules.md 24-1）。\n③ ①②が無くても、key_shape の入力データ own+clu は新しい表で、ランナーは cli.build を流さない（ステージ 2 だけでは作れない）。\n⇒ サンドボックス（ステージ 5）で作るなら: prep.train_label に label = \"cluster_excess\" を足す（訓練の行だけでクラスタを作り y − グループの平均）＋ fold の中で clu_ の 6 列を tr ／ te に足す差し込み口（run.py）＋ catalog ／ names の変種。表は own の既存の表を features_from で借りれば新しい表は要らない。\n"
+build_attempts = 1

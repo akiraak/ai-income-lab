@@ -1,0 +1,23 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261206-reverse-time-walkforward"
+date = "2026-12-06"
+title = "時間を逆に回す walk-forward（後の期間で学び、前の期間で評価する）を物差しに足す"
+kind = "物差し"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-opus-5-5", cost_usd = 1.915, turns = 7, source = "reference", refs = ["docs/specs/experiments/fold-cut-shift.md（3 行とも切れ目に依る・下げの底の近くの切れ目で降りたままになる）", "docs/specs/experiments/dev-loop/log/2026-12-05.md の選ぶステージの上位 3", "docs/specs/experiments/dev-loop.md §15（拾えないのは読み手）"] }
+question = "上位の行（F1-7 ／ F2-2 ／ M1）の上乗せが特定の fold（下げの時期に降りていた fold）から来ているとき、それは『その時期の前の歴史から学んだもの』なのか『その時期の値動きそのものの形』なのか。時間の向きを逆にしても同じ fold で同じ符号が出れば後者と読める"
+structure = "検証方式の新しい変種「閾値売買（逆向き）」を足す。分割点は元の 5 fold と同じ日付で、fold k の評価期間に対して、訓練は fold k より後の全部（パージとエンバーゴは前後を入れ替えて同じ幅）にする。最後の fold は後ろに訓練が無いので評価しない ＝ fold は 4 つ（fold 1〜4）と先に決めておく。モデル・θ・較正・費用・銘柄は元の行のまま。判定は既存の式をそのまま当てるが、売買には使えない物差しなので結果は『時間の向きへの依存』の診断として記録し、元の行の判定と閉じる注記は変えない。対象は回す前に固定した上位 3 行だけ。leak 対照を並べる"
+n_trials_planned = 3
+key_shape = ["own.f1-7.ridge.shared~p1995-02-10~revwf", "own.f2-2.ridge.shared~p1995-02-10~revwf", "own-cs-rel-ex.mix3-mean.lgbm.shared~n48~revwf"]
+failure_modes = ["後ろの期間で学ぶので、較正が評価期間より後の上がる割合を写す（ベースレートの時期のずれ）＝ 買い% の水準が丸ごとずれて、持つ日の割合だけが変わる", "fold 1 の訓練が fold 2〜5 の全部になり、訓練の長さが元の行と大きく違う ＝ 長さの差と向きの差が分けられない", "合成の行（M1）はメンバーの分割点も逆にしないと、持ち主とメンバーで向きが混ざる（33 章の切れ目ずらしと同じ注意）", "時系列のリーク（後の期間のリターンの自己相関）が、逆向きでは前向きと別の形で効く"]
+prediction = "下げの時期を含む fold では、逆向きでも降りる日ができて上乗せは正、上げの fold では 0 の近く ＝ 元の行と同じ fold で符号がそろい、平均は元の行より小さい。符号がそろう fold が 4 つのうち 2〜3 つ。leak は跳ねる"
+effort = "中"
+measurable = "測れる: 元の行と同じ日付の fold の対で、符号と上乗せの差（数百 bp/fold 級）を比べられる。問いは『同じ fold で符号が同じか』なので、日次の検出限界（0.1 bp/日 級）には掛からない"
+touches = "共有の経路: ail/validation/splits（訓練を評価期間より後にとる分岐）・ail/catalog.py ／ ail/names.py（変種の名前 ~revwf）。無い config は 1 ビットも変わらないことをフィンガープリントで確かめる"
+status = "共有コード変更"
+frame = "外"
+p_hold = 0.4
+p_positive = 0.4
+learn_if_null = "逆向きでも同じ fold で同じ符号が出れば、上乗せの正体は『モデルが歴史から学んだ規則』ではなく『その時期の値動きの形に対する Ridge の反応』だと分かる ＝ 前向きの再現（forward-hold-after-0909）や切れ目ずらしに頼らずに、上位の行を閉じる理由がもう 1 つ増える。符号が割れれば、時間の向きに依る情報がある候補として、前向きの区間を延ばす検証を優先する"
+needed_effect = "単位は bp/fold。符号の一致を読むには、各 fold で上乗せの絶対値が往復の費用を超える大きさ（数百 bp/fold）が要る。元の行の fold ごとの上乗せは ±数百〜千 bp 級なので、この診断は届く見込みが高い。一方、逆向きの行そのものが保留以上になるには平均が正であればよく、元の行の下げの fold が同じ向きに出れば届く（§2 の『完全に読めた場合』の損益分岐 3.4〜5.1 bp/日 は持つ局面の読み方の話で、ここでは参考にとどまる）"
+reference_mode = "避ける"
+notes = "段 1 の出力の key_shape の原文: own.f1-7.ridge.shared~p1995-02-10~revwf@50 ／ own.f2-2.ridge.shared~p1995-02-10~revwf@50 ／ own-cs-rel-ex.mix3-mean.lgbm.shared~n48~revwf@50"

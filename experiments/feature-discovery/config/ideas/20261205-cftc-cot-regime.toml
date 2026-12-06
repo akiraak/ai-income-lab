@@ -13,12 +13,12 @@ prediction = "上乗せの平均は負寄りで、下げの時期を含む fold 
 effort = "中"
 measurable = "測れる: 持つ日を変える形なので単位は bp/fold。局面をそのまま買い% にする形は §2 の「完全に読めた場合」と同じ読み方ができ、持つ週と休む週の日次リターンの差が約 7〜10 bp/日 あれば保留以上に届く。"
 touches = "新しいモジュールだけ（取得元 cftc ＋ 層 cot_ ＋ 規則の検知器。新しいデータは新しいディレクトリ）"
-status = "登録"
+status = "失敗"
 frame = "外"
 p_hold = 0.3
 p_positive = 0.5
 learn_if_null = "乱数の局面と区別がつかなければ、週次の建玉の位置には全銘柄を休む週を選ぶ情報が見えないと分かる。次は同じ規則の形のまま、休む代わりに持つ量を半分にする形か、銘柄ごとの公開系列（SEC の受渡不履行の記録）へデータを替える。"
 needed_effect = "持つ局面と休む局面の日次リターンの差で約 7〜10 bp/日（§2 の損益分岐 k ≈ 3.4〜5.1 bp/日 に当たる）。fold に直すと、休んだ日に取り逃す 585〜878 bp/fold を超える下げを避けること。単位は bp/fold。届くかは局面の滞在の長さしだいで、週次の系列なので滞在 5 営業日以上は構造から満たすが、差の大きさが届く見込みは半分以下。"
 registered_at = "2026-12-05 01:04 PST"
-notes = "段 1 の出力の key_shape の原文: cot.cot-pctl.rule.shared@θ（入力データ cot・学習器なしの規則） ／ 段 2 1 回目: 出力に experiments が無い（s). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.\",\"type\":\"result\",\"duration_ms\":）"
-build_attempts = 1
+notes = "段 1 の出力の key_shape の原文: cot.cot-pctl.rule.shared@θ（入力データ cot・学習器なしの規則） ／ 段 2 1 回目: 出力に experiments が無い（s). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.\",\"type\":\"result\",\"duration_ms\":） ／ 段 2 2 回目: 出力に experiments が無い"
+build_attempts = 2

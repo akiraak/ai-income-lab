@@ -13,12 +13,12 @@ prediction = "植え込みでは損益分岐の 2 倍の k で保留以上が半
 effort = "中"
 measurable = "測れる: ステップ 1 は強さの分かった信号に対する割合なので検出限界に依らず数字が出る。ステップ 2 は持つ日を変える形で、数百 bp/fold の差なら見える。"
 touches = "新しいモジュールだけ（検知器 analog ＋ 植え込みに読み手を差し替えるスクリプト）"
-status = "登録"
+status = "共有コード変更"
 frame = "外"
 p_hold = 0.15
 p_positive = 0.45
 learn_if_null = "植え込みを拾えるのに本物で差なしなら、本物の表には損益分岐を超える大きさの続く局面がこの状態の作り方では見えないと分かる。植え込みも拾えなければ、読み手の検出力を先に上げる必要があると分かり、次は状態ベクトルを外生の系列に替えた版を新しい処置として登録する。"
 needed_effect = "続く局面で k ≈ 3.4〜5.1 bp/日 以上（持つ局面と休む局面の日次リターンの差で約 7〜10 bp/日）を、この読み手が買い% に写せること。単位は bp/日。完全に読めた場合の実測には届く大きさだが、この読み手が写せるかは未測定 ＝ ステップ 1 がその数字を出す。"
 registered_at = "2026-12-05 01:04 PST"
-notes = "段 1 の出力の key_shape の原文: own.analog-knn.knn.shared@θ ／ 段 2 1 回目: 出力に experiments が無い（s). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.\",\"type\":\"result\",\"duration_ms\":）"
-build_attempts = 1
+notes = "段 1 の出力の key_shape の原文: own.analog-knn.knn.shared@θ ／ 段 2 1 回目: 出力に experiments が無い（s). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.\",\"type\":\"result\",\"duration_ms\":） ／ 段 2: この問いの中心はステップ 1（続く局面を植え込んで、この読み手がどの大きさ k から拾うかを測る）。これを作るには、植え込みの読み手を差し替えられるように cli/inject_power.py を直すか（curve_persist ／ oracle は own × Ridge を前提に組んである）、cli/ に新しいスクリプトを書く必要がある。どちらも config/devloop.toml の [allowlist] write の外（cli/ は入っていない）。ail/ideas/ に置くだけでは、ランナーのステージ 3（cli.queue）からステップ 1 を流す方法がない。ステップ 2 だけを作ると、registry の question の前半（検出力の実測）が抜け、needed_effect が置いた『この読み手が写せるかは未測定 ＝ ステップ 1 が出す』を確かめないことになる。そのため、半分だけ作って作成中にはしない。参考: 20261204-analog-regime-knn は同じ事情で、植え込みの診断を作らずに検知器だけを回した（ail/ideas/i20261204_analog_regime_knn.py の 25〜26 行目）。あちらでは植え込みは『数えない診断』という脇の扱いだったが、この案ではステップ 1 が問いそのもの。"
+build_attempts = 2

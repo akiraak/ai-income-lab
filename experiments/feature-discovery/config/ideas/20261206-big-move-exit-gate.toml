@@ -1,0 +1,22 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261206-big-move-exit-gate"
+date = "2026-12-06"
+title = "翌日に大きく動くかを当てて、その日は持たない"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_free", contract = 4, model = "claude-opus-5-5", cost_usd = 0.67, turns = 1, source = "independent", refs = [] }
+question = "翌日の方向ではなく「翌日の |リターン| が自分の直近 60 日の σ × 1.5 を超えるか」を当てる。その確率が高い日だけ手を引くと、ほぼ常に持つ形のまま B&H との差が出るか。"
+structure = "新しいラベル: y_big ＝ 1{|y| > 1.5 × own の直近 60 日 σ}（σ は前日までで計算）。学習器は Ridge ＋ 較正で P(大きく動く) を出す。売買のルールは「買い% ＝ 100 − P(大きく動く)」として既存の閾値売買にそのまま渡す（θ 50 ／ 55 ／ 60）。新しいラベルはラベル用のフラグで足し、フラグが無い config は 1 ビットも変わらない。leak 対照は y_big そのものを 1 列混ぜる。"
+n_trials_planned = 3
+key_shape = ["own.bigmove-exit.ridge.shared"]
+failure_modes = ["大きく動く日は上にも下にも動くので、手を引くと上げの大きい日も取り逃し、B&H との差が 0 の周りに散る", "P(大きく動く) が fold ごとにほぼ定数になり、持つ日の割合が θ だけで決まる（ゲートの買い% の幅 < 20 点）", "σ の推定が直近の荒れに追随するだけで、ラベルの正例率が fold ごとに大きく変わる"]
+prediction = "θ 50 はほぼ常に持つので上乗せは ±100bp/fold 程度で fold の符号は割れる。θ 60 は持つ日が減り、上げ相場の fold（2019・2023〜2024）で負ける。leak 対照は跳ねるが、方向を持たないラベルなので跳ね方は方向ラベルの leak より小さい。"
+effort = "小"
+measurable = "測れる: 手を引く日が少数（全日の 1〜2 割）でも、その日が下げに偏っていれば数百 bp/fold の差になる。持つ日がほぼ B&H と同じなので、B&H に負ける土台の分が小さい"
+touches = "共有の経路: ail/validation（prep.train_label にラベルの選択肢を 1 つ足す）"
+status = "共有コード変更"
+frame = "外"
+p_hold = 0.25
+p_positive = 0.4
+learn_if_null = "差なしなら「大きく動く日は予測できても、その向きが対称なので手を引いても得をしない」と分かる。次は大きく動く日の中で下げの割合を当てる 2 段の形（大きさ × 向き）に変える。"
+needed_effect = "手を引いた日のリターンの平均が全日の平均より 15〜20bp/日 低いこと（全日の 1 割で手を引くなら上乗せ約 300bp/fold）。§2 の「完全に読めた場合」の損益分岐 3.4〜5.1bp/日 より大きいが、手を引く日を絞るぶん取り逃しも小さいので、届くかどうかは手を引く日の割合しだい"
+notes = "段 1 の出力の key_shape の原文: own.bigmove-exit.ridge.shared@θ（検証方式の変種 閾値売買（大変動ラベル）・名前 ~bigmove-label）"

@@ -1,0 +1,53 @@
+# ⚠ **開発ループのレジストリ `20261207-corr-regime-cluster`（参考なし・枠の外）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261207-corr-regime-cluster.toml`）。
+#    `dev_corr_regime_cluster`（＝ trade_own_ridge_a と同じ own_2018 のテーブル・同じ分割点）のコピー。違いは検知器・基準線・θ だけ: 局面ごとに
+#    「全部を持つ ／ 全部を休む」を決める CR1 の代わりに、局面ごとに「どの銘柄のクラスタを持つか」を決める CG1（ail/ideas/i20261207_corr_regime_cluster.py）。
+#    局面あり（corr-regime）と局面なし（corr-static・対の相手）の 2 本 × θ 50 ／ 55 ／ 60 ＝ 6 検証。
+#    基準線（数えない）＝ 訓練の局面のラベルを 60 日ブロックで入れ替えた同じ形 × シード 5 本（買い% は 0 ／ 100 ＝ θ 50 の行と比べる）。
+#    leak 対照は queue の leak = true（LEAK_ 列の断面平均を局面の要約に足す）。⚠ corr-static は局面を使わないので leak でも本番と同じ値（差 0）が正しい。
+# ⚠ ステージ 2 で決めた細部（クラスタ 8 個・縮小の 252 日・買い% の式など）はモジュールの頭のコメント。回す前に固定し、結果を見て変えない。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-07 01:02 PST）**。
+name = "dev_corr_regime_pick"
+dataset = "daily"
+horizon = 1
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ テーブルは作り直さず own_2018 のものを読む（13-8）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = [
+  "CG1 相関の形の局面ごとに持つクラスタを決める（混合ガウス・クラスタ8個）",
+  "CG1 クラスタの平均だけで持つクラスタを決める（局面なし・クラスタ8個）",
+]
+k = 16
+
+model = "クラスタ平均（標本数で縮小）"   # ⚠ 学習器の列の表記のためだけ（ail/ideas で登録・呼ばれたら止まる）
+baselines = [
+  "常に上（ドリフト）", "直前リターンの符号",
+  "局面のラベルを60日ブロックで入れ替えて持つクラスタを決める（シード0）",
+  "局面のラベルを60日ブロックで入れ替えて持つクラスタを決める（シード1）",
+  "局面のラベルを60日ブロックで入れ替えて持つクラスタを決める（シード2）",
+  "局面のラベルを60日ブロックで入れ替えて持つクラスタを決める（シード3）",
+  "局面のラベルを60日ブロックで入れ替えて持つクラスタを決める（シード4）",
+]
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）。結果を見て動かさない（rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

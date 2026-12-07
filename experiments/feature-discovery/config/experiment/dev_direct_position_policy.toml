@@ -1,0 +1,43 @@
+# ⚠ **開発ループのレジストリ `20261207-direct-position-policy`（参考あり・枠の外）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261207-direct-position-policy.toml`）。
+#    `dev_hindsight_path_label`（＝ trade_own_ridge_a と同じ own_2018 のテーブル・同じ分割点）のコピー。違いは検知器と基準線だけ: 教師ラベルを作らず、
+#    費用を引いた損益が最大になる「持つ割合」を own 35 列から直接学ぶ DP1 2 本（前日の持ち高の項 あり ／ なし。
+#    `ail/ideas/i20261207_direct_position_policy.py`）× θ 50 ／ 55 ／ 60 ＝ 6 検証。
+#    対の相手 ＝ own × Ridge（全部使う。trade_own_ridge_a）と OP1 罰 5bp（dev_hindsight_path_label）の同じ θ の行（同じテーブル・同じ分割点）。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-07 01:01 PST）**。L2・反復・初期値はモジュールの定数に事前固定。結果を見て振らない。
+name = "dev_direct_position_policy"
+dataset = "daily"
+horizon = 1
+cost_bp = 5.0                  # ⚠ DP1 の目的関数の費用（往復 5bp ＝ 片道 2.5bp）と同じ
+features_from = "own_2018"     # ⚠ テーブルは作り直さない（13-8。trade_own_ridge_a と同じテーブル）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = [
+  "DP1 費用を引いた損益が最大になる持つ割合を直接学ぶ（own・学習・前日の持ち高あり）",   # レジストリ 20261207-direct-position-policy（ail/ideas）
+  "DP1 費用を引いた損益が最大になる持つ割合を直接学ぶ（own・学習・前日の持ち高なし）",
+]
+
+model = "Ridge"                # ⚠ 識別項目の欄のため（DP1 は学習器を呼ばない）
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）。結果を見て動かさない（rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

@@ -1,0 +1,26 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261207-direct-position-policy"
+date = "2026-12-07"
+title = "方向を当てず、費用を引いた損益が最大になる「持つ割合」を直接学ぶ"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-opus-5-5", cost_usd = 2.274, turns = 16, source = "reference", refs = ["docs/specs/experiments/dev-loop.md §15-2〜§15-4（拾えないのは読み手の側・完全に読めた場合の損益分岐）", "experiments/feature-discovery/config/ideas/20261128-hindsight-path-label.toml（OP1 の structure と failure_modes）", "docs/specs/experiments/feature-discovery/ledger.md（OP1 罰5bp θ50・own × Ridge の行）", "docs/specs/experiments/e8-signal-methods/catalog.md F8（建玉の決定を直接学習・報酬に手数料を入れる）", "experiments/feature-discovery/config/names.toml [method]"] }
+question = "「確率を当てる → 較正 → 売買基準値」の 3 ステップをやめ、費用を引いた後の損益そのものを目的関数にして持つ割合を学ぶと、同じ own 列から売買への写り方が変わるか。前日の持ち高を入力に入れる（持ち続けることを学べる）かどうかで差が出るか。"
+structure = "新しい検知器（ail/ideas だけ・表は own_2018 を features_from で借りる）。持つ割合 p_t ＝ σ(w・x_t ＋ u・p_{t−1} ＋ b) を銘柄共通の係数で置き、訓練分割で 平均（p_t × y_t − 5bp 相当の片道費用 × |p_t − p_{t−1}|）− L2 の罰 を最大にする係数を勾配法で求める（x は訓練分割で標準化した own 35 列・y は翌日の log リターン・片道費用はシミュレーターの費用 5bp と同じ取り方にそろえる）。初期値は w ＝ 0・b ＝ 正の定数（ほぼ全部持つ ＝ B&H から始める）。L2 の強さ・反復回数・初期値・シードは回す前に 1 組に固定し、訓練の末尾で選ばない。買い% ＝ 100 × p_t をそのまま返し、較正は通さない（出口% は返さない）。評価期間の p は頭を 0 として特徴量だけから順に計算し、評価期間の y は読まない。水準の種類 ＝ 前日の持ち高の項 あり ／ なし（u ＝ 0）の 2 種類 × θ 50 ／ 55 ／ 60。併記（診断・採否に使わない）＝ 訓練の目的関数の値と「全部持つ」の値の差・p の分布・保有日率・持つ日と休む日の日次リターンの差（bp/日）。既存との違い ＝ OP1（opt-path-c5 ／ c100）は後から見て最適な経路を教師にした分類で、当て損ねの重さがどの日も同じ。この案は教師ラベルを作らず、外したときの損益の大きさと費用がそのまま学習の重みになる。対の相手 ＝ 同じ表・同じ分割点の own × Ridge（全部使う）と OP1 罰 5bp の同じ θ の行。"
+n_trials_planned = 6
+key_shape = ["own.direct-pos-mem.ridge.shared", "own.direct-pos-nomem.ridge.shared"]
+failure_modes = ["訓練期間の平均リターンが正なので b だけが育ち、p が全行で θ を超えて「ずっと持つ」に潰れる（B&H と同じ行になる）", "訓練の下げの時期（2018 年末・2020 年 3 月）の数十日だけに係数が合い、次の評価期間の同じような荒れで戻りを休む", "前日の持ち高の項が大きくなりすぎ、一度降りると fold の終わりまで戻らない", "訓練の p は 0〜1 の中間の値を使うのに、シミュレーターは θ で 0 ／ 1 に丸めるので、学んだ損益と実際の損益がずれる", "銘柄ごとの日付の並びや銘柄の境目を誤り、前の銘柄の持ち高を次の銘柄へ渡す"]
+prediction = "6 行のうち保留 1〜2 行・採る 0。前日の持ち高ありの行は保有日率 0.9 以上で上乗せ −150〜＋50 bp/fold、0 の fold（B&H と同じ）が 2 つ以上。なしの行は売買が増えて −100〜−500 bp/fold。own × Ridge との対の差は θ 55 ／ 60 で正（現金に降りたままの日が減るぶん）、θ 50 では符号が割れる。leak 対照は 6 行とも大きく跳ねる。"
+effort = "中"
+measurable = "測れる: 持つ日を変える形なので bp/fold の上乗せと、同じ分割点の行との対の差で読める。ただし「ずっと持つ」に潰れた fold は差が 0 になり、その fold では何も測っていない（保有日率を併記して分ける）"
+touches = "新しいモジュールだけ"
+status = "作成中"
+frame = "外"
+p_hold = 0.35
+p_positive = 0.6
+learn_if_null = "訓練の目的関数が「全部持つ」をほとんど超えなければ、own 列の線形の形には訓練の中ですら費用を超える休み方が無いと分かり、own 列の線形の読み手を替える系統を閉じる材料になる。訓練では大きく超えるのに評価期間で消えるなら、足りないのは読み手ではなく期間をまたぐ安定さと分かり、次は同じ目的関数を 1995 年からの長い表に当てる案を新しい id で出す。"
+needed_effect = "単位は bp/fold（持つ日を変える形）。休む日が 1 割（約 40 日/fold）なら、取り逃す約 150 bp/fold と往復の費用を超えるために、休んだ日の平均リターンが 0 を数 bp/日 下回ることが要る【推測】。休む日が半分なら §2 の実測どおり 585〜878 bp/fold の取り逃しを超える切り分け（持つ日と休む日の差 7〜10 bp/日）が要る。届く見込みは低く、平均だけ正の保留は下げを含む 1 つの fold で出うる。"
+registered_at = "2026-12-07 01:01 PST"
+reference_mode = "避ける"
+notes = "段 1 の出力の key_shape の原文: own.direct-pos-mem.ridge.shared@θ ／ own.direct-pos-nomem.ridge.shared@θ（θ ＝ 50 ／ 55 ／ 60。direct-pos-mem ／ direct-pos-nomem は [method] に足す新しい表記。学習器の欄は config の Ridge のままで、検知器は使わない）"
+build_attempts = 1
+experiments = ["dev_direct_position_policy"]

@@ -1,0 +1,27 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261207-boot-vote-hold"
+date = "2026-12-07"
+title = "訓練の日付を塊で引き直した多数のモデルの票で、降りる根拠がそろった日だけ降りる"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-opus-5-5", cost_usd = 2.274, turns = 16, source = "reference", refs = ["docs/specs/experiments/dev-loop.md §15-3（列の寄与がほかの 35 列の当てはめの揺れに埋もれるという見立て）", "docs/specs/experiments/feature-discovery/ledger.md（own × Ridge・H1 先10日ゲート・63 日ごと学び直しの行）", "docs/specs/experiments/feature-discovery/rules.md 25-3 の適用例（買い% の幅が潰れる型）", "experiments/feature-discovery/config/names.toml [method]・[mix]（TR1 ／ TR2・mix3-mean の表記）", "experiments/feature-discovery/config/ideas/20261203-train-window-mix-mean.toml（共有コード変更になった理由）"] }
+question = "1 本のモデルの較正した確率ではなく、「訓練の期間の引き方を変えても予測の符号が同じか」を買い% にすると、買い% の幅が潰れる型を避けられ、係数の揺れで起きている売買を減らせるか。"
+structure = "新しい検知器（ail/ideas だけ・表は y_fwd_20 を持つ trade_own_fwdmulti_a の表を features_from で借り、own 35 列だけを読む）。訓練分割の日付を 63 営業日の塊に分け、塊を重複ありで引き直した標本を 100 組作る（同じ日の全銘柄は必ず一緒に動かす）。各組で Ridge（既存の既定の強さ・切片あり）を 1 本学び、予測リターンが 0 を超えた本数の割合 × 100 を買い% にする。較正は通さず、出口% は返さない。θ 50 ／ 55 ／ 60 は「何割の票で買い、何割を切ったら売るか」と読め、間の票では今の持ち高を変えない。ベースレートは引かない（切片を含めた予測リターンの符号を見る ＝ 根拠が無い日は持つ側に倒れる）。水準の種類 ＝ 当てるリターンの期間 2 種類（翌日 y ／ 先 20 日 y_fwd_20。先 20 日は訓練の末尾を 20 営業日パージ）× θ 3 水準。塊の長さ・組の数・シードは 1 組に固定する。併記（診断・採否に使わない）＝ 票の分布と幅・全訓練で学んだ 1 本の符号との一致率・票が割れた日（40〜60）と割れない日の日次リターン・取引回数。既存との違い ＝ M1 3 本の平均は別々の入力データのモデルの確率を平均し、TR1 ／ TR2 は自分の過去の予測値の中の順位を見る。この案は同じモデルの係数の不確かさだけを買い% にする。対の相手 ＝ 同じ表・同じ分割点の own × Ridge（翌日）と H3 先20日ゲート（先 20 日）の同じ θ の行。"
+n_trials_planned = 6
+key_shape = ["own.boot-vote1.ridge.shared", "own.boot-vote20.ridge.shared"]
+failure_modes = ["切片（訓練の平均リターン）が大きく、ほぼ全部の行で票が 100 に張り付いて「ずっと持つ」に潰れる", "最初の fold は訓練の塊が少なく、引き直しても似た標本ばかりで票が 0 か 100 に寄り、1 本のモデルの符号と同じになる", "票がそろって下を向くのは急落の直後に偏り、戻りの初めを休む", "先 20 日のラベルは隣の日と重なるため、塊の境目で票の揺れが小さく見積もられる", "行を銘柄ごとに独立に引き直してしまい、同じ日の銘柄どうしの相関が消えて票が過信になる"]
+prediction = "6 行のうち保留 1 行前後・採る 0。票の幅は 6 行とも 20 点を超える（ゲートの幅の条件は満たす）。先 20 日の行は保有日率 0.8〜0.95 で上乗せ −300〜＋50 bp/fold、翌日の行は −100〜−500 bp/fold。own × Ridge との対の差は θ 55 ／ 60 で正、H3 との対の差は 0 の周りで fold の符号が割れ |t| < 2。取引回数は θ を 50 から 60 に上げると減る。leak 対照は 6 行とも跳ねる。"
+effort = "小"
+measurable = "測れる: 対の相手が同じ表・同じ分割点の既存の行なので、数百 bp/fold の対の差なら見える。票の幅・取引回数・1 本の符号との一致率は検出限界に関係なく直接数えられる"
+touches = "新しいモジュールだけ"
+status = "回した"
+frame = "内"
+p_hold = 0.25
+p_positive = 0.5
+learn_if_null = "1 本の符号との一致率が 9 割を超えて差なしなら、売買を決めているのは係数の揺れではないと分かり、モデルを束ねて安定させる案（引き直し・シード・窓の平均）を own × Ridge では止める材料になる。一致率が低く、票が割れない日のリターンも割れた日と変わらなければ、訓練の中での確かさが次の期間の当たりやすさを表していないと分かり、次は確かさを訓練の引き直しではなく直近の当たり外れから測る形に替える。"
+needed_effect = "単位は bp/fold（持つ日を変える形）。保有日率 0.8〜0.95 なら、休む 20〜85 日/fold で取り逃す約 80〜330 bp/fold と往復の費用を超える必要があり、休んだ日の平均リターンが 0 を下回ることが要る【推測】。own × Ridge の読み手が 8.3 bp/日 の続く局面も売買に写さなかった §2 の実測に対し、この案は同じ列・同じ線形の形なので信号そのものは増えない。届きうるのは費用と無駄な売買が減るぶん（数十〜数百 bp/fold）までで、5 fold の符号がそろう見込みは低い。"
+registered_at = "2026-12-07 01:01 PST"
+reference_mode = "避ける"
+notes = "段 1 の出力の key_shape の原文: own.boot-vote1.ridge.shared@θ ／ own.boot-vote20.ridge.shared@θ（θ ＝ 50 ／ 55 ／ 60。boot-vote1 ／ boot-vote20 は [method] に足す新しい表記）"
+runs = ["2026-12-07T01-17-06_dev_boot_vote_hold"]
+build_attempts = 1
+experiments = ["dev_boot_vote_hold"]

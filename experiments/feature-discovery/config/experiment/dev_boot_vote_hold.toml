@@ -1,0 +1,50 @@
+# ⚠ **開発ループのレジストリ `20261207-boot-vote-hold`（参考あり・枠の内）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261207-boot-vote-hold.toml`）。
+#    `trade_own_fwdmulti_a` のコピー。違いは検知器だけ: 1 本のモデルの較正した確率の代わりに、訓練の日付を 63 営業日のブロックで引き直した
+#    100 本の Ridge の票（予測リターン > 0 の割合）を買い% にする BV1 2 本（翌日 ／ 先 20 日。`ail/ideas/i20261207_boot_vote_hold.py`）× θ 50 ／ 55 ／ 60 ＝ 6 検証。
+# ⚠ **テーブルは `trade_own_fwdmulti_a` を `features_from` で借りる**（13-8。`y_fwd_20` が要る）。
+#    対の相手 ＝ 先 20 日は `trade_own_fwdmulti_a` の H3（同じテーブル・同じ分割点・同じ列）／ 翌日は既存の own × Ridge（全部使う）の同じ θ の行
+#    （⚠ 別の実行の行。対の差を出すときに fold の分割点が同じかを確かめる。訓練の末尾のパージはこちらが暦 60 日で長い）。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-07 01:01 PST）**。ブロック 63・100 組・シード 0 は事前固定。結果を見て振らない。
+name = "dev_boot_vote_hold"
+dataset = "daily"
+horizon = 1                    # ⚠ 損益のラベルは 1 日のまま
+cost_bp = 5.0
+features_from = "trade_own_fwdmulti_a"   # ⚠ テーブルは作り直さない（13-8）
+start_date = "2018-01-31"      # ⚠ 元のテーブルと同じ
+
+feature_layers = ["own", "trend"]   # ⚠ 元のテーブルと同じ（trend 層は読まない ＝ BV1 は own 35 列だけ）
+label_scales = [5, 10, 20, 40]      # ⚠ 元のテーブルと同じ
+targets = "all"
+
+horizon_min = 86400.0          # ⚠ 元のテーブルと同じ（パージ = 60 日 × 1440 分 ＞ 先 20 営業日）
+bar_minutes = 1440.0
+
+detectors = [
+  "BV1 訓練の日付を63日ブロックで引き直した100本の票（own・翌日・学習）",   # レジストリ 20261207-boot-vote-hold（ail/ideas）
+  "BV1 訓練の日付を63日ブロックで引き直した100本の票（own・先20日・学習）",
+]
+
+model = "Ridge"
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[model_args]
+fwd_columns = "own"            # ⚠ 対の相手と同じ（BV1 は常に own 35 列だけを読む）
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）。結果を見て動かさない（rules.md 13-3）
+form = "shared"                # (A) 銘柄共通
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+trend_windows = [20]           # ⚠ 元のテーブルと同じ
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

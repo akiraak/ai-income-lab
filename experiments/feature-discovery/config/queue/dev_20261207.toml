@@ -1,0 +1,12 @@
+# ⚠ 開発ループ（2026-12-07 ステージ 2）。レジストリ 20261207-boot-vote-hold ・ 20261207-corr-regime-cluster ・ 20261207-direct-position-policy。
+#    回すと決めたのは結果を見る前（registered_at 2026-12-07 01:01 PST ・ 01:02 PST ・ 01:01 PST）。
+#    数: BV1 2 本（翌日 ／ 先 20 日）× θ 50 ／ 55 ／ 60 ＝ 6。テーブルは作り直さない（features_from = trade_own_fwdmulti_a）。
+#        CG1 2 本（局面あり ／ 局面なし）× θ 50 ／ 55 ／ 60 ＝ 6。テーブルは作り直さない（features_from = own_2018）。
+#        DP1 2 本（前日の持ち高 あり ／ なし）× θ 50 ／ 55 ／ 60 ＝ 6。テーブルは作り直さない（features_from = own_2018）。
+#    ⚠ 3 本で 18 ＝ 1 晩の上限 12 を超える。ランナーは上限に収まるぶんだけを自分の queue に並べる（残りは次の晩）。この config を手で流すと 3 本とも回る。
+experiments = ["dev_boot_vote_hold", "dev_corr_regime_pick", "dev_direct_position_policy"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 14400    # 見積り【推測】: BV1 約 5〜8 分（Ridge 2,000 本）＋ CG1 約 2〜4 分（60 日の相関行列の固有値と混合ガウス）＋ DP1 約 3〜12 分（L-BFGS 最大 200 反復 × 10 回 × 本番と leak）

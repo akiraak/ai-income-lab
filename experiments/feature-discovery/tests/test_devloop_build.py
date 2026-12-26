@@ -141,3 +141,44 @@ def test_second_failure_marks_the_idea_failed_and_budget_error_is_in_the_reason(
     assert d["status"] == "失敗" and d["build_attempts"] == 2 and out["failed"][0]["status"] == "失敗"
     assert "Reached maximum budget" in d["notes"]                                           # なぜ空だったかがレジストリに残る
     assert not (root / "ail" / "ideas" / "i20261026_x.py").exists()
+
+
+# --- 2026-12-08 の晩の穴: 同じ晩の前の案が先に触っていたファイルを、通らなかった案が壊した ------------------------------------
+
+NAMES_HEAD = '[detector]\n"old" = "old"\n'
+NAMES_EARLIER = NAMES_HEAD + '"PP1 前の案が足した行" = "ppool"\n'          # 同じ晩の前の案（通った）が足した ＝ 未コミット
+NAMES_BROKEN = '[detector]\n"old"= "old"\n"PP1 前の案が足した行" = "ppool"\n"HG1 この案の行" = "hedge"\n'   # 既存の行を書き損じた
+
+
+def test_failed_idea_restores_a_file_an_earlier_idea_had_already_touched(repo):
+    """⚠ `discard` は「その案で新しく変わったファイル」しか戻さない ＝ 前から未コミットだった names.toml は対象外だった。
+    戻す先は HEAD ではなく、その案の前の中身（前の案が足した行は残す）。"""
+    repo_dir, root, cfg = repo
+    names = root / "config" / "names.toml"
+    names.write_text(NAMES_EARLIER, encoding="utf-8")
+    logs: list[str] = []
+    out = devloop.build(cfg, _env(repo_dir, root, {**FULL, "config/names.toml": NAMES_BROKEN}, BUILT_OK, tests_rc=1), {}, "2026-10-26", logs.append)
+    assert out["built"] == [] and "テストが落ちた" in out["failed"][0]["reason"]
+    assert names.read_text(encoding="utf-8") == NAMES_EARLIER                 # ⚠ 壊れた行もこの案の行も残らない・前の案の行は残る
+    assert not (root / "ail" / "ideas" / "i20261026_x.py").exists()
+    assert any("案の前の中身に戻した" in s and "names.toml" in s for s in logs)
+    assert _status(repo_dir) == {TONIGHT, f"{FD}/config/names.toml", f"{FD}/config/ideas/20261026-x.toml"}
+
+
+def test_built_idea_keeps_what_it_added_to_an_already_touched_file(repo):
+    repo_dir, root, cfg = repo
+    names = root / "config" / "names.toml"
+    names.write_text(NAMES_EARLIER, encoding="utf-8")
+    mine = NAMES_EARLIER + '"HG1 この案の行" = "hedge"\n'
+    out = devloop.build(cfg, _env(repo_dir, root, {**FULL, "config/names.toml": mine}, BUILT_OK), {}, "2026-10-26", lambda s: None)
+    assert out["built"] == ["20261026-x"] and names.read_text(encoding="utf-8") == mine
+
+
+def test_rewriting_an_already_dirty_file_outside_the_allowlist_is_caught(repo):
+    """前から未コミットだった allowlist の外のファイル（人が触りかけた共有コードなど）を案が書き換えたら、見逃さずに元の中身へ戻す。"""
+    repo_dir, root, cfg = repo
+    shared = root / "cli" / "run.py"
+    shared.write_text("# 人が触りかけ\n", encoding="utf-8")
+    out = devloop.build(cfg, _env(repo_dir, root, {**FULL, "cli/run.py": "# 案が書き換えた\n"}, BUILT_OK), {}, "2026-10-26", lambda s: None)
+    assert out["built"] == [] and "allowlist の外" in out["failed"][0]["reason"]
+    assert shared.read_text(encoding="utf-8") == "# 人が触りかけ\n" and not (root / "ail" / "ideas" / "i20261026_x.py").exists()

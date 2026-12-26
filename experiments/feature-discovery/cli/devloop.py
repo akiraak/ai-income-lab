@@ -925,6 +925,41 @@ def discard(env: dict, repo_rel: list[str], log, why: str = "allowlist の外に
         log(f"  ⚠ {why}: {f}")
 
 
+def snapshot(env: dict, repo_rel) -> dict:
+    """案の前から未コミットだったファイルの中身を控える（無い ＝ None）。⚠ 2026-12-08 の晩: 同じ晩の前の案が先に触っていた `config/names.toml` を、
+    通らなかった次の案が壊した。`discard` は「その案で新しく変わったファイル」しか戻さないので、壊れた 1 行が残り、段 3 の検証結果一覧の再生成が止まった。"""
+    snap: dict = {}
+    for f in repo_rel:
+        try:
+            with open(os.path.join(env["repo"], f), "rb") as fh:
+                snap[f] = fh.read()
+        except OSError:
+            snap[f] = None
+    return snap
+
+
+def retouched(env: dict, snap: dict) -> list[str]:
+    """控えた後に中身が変わった（書き換えた ／ 消した ／ 作り直した）ファイル。"""
+    return sorted(f for f, body in snap.items() if snapshot(env, [f])[f] != body)
+
+
+def restore(env: dict, snap: dict, repo_rel: list[str], log, why: str) -> None:
+    """通らなかった案が書き換えた「前から未コミットだったファイル」を、その案の前の中身に戻す（HEAD ではなく控え ＝ 前の案のぶんは残す）。"""
+    for f in repo_rel:
+        p = os.path.join(env["repo"], f)
+        try:
+            if snap.get(f) is None:
+                if os.path.exists(p):
+                    os.remove(p)
+            else:
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, "wb") as fh:
+                    fh.write(snap[f])
+        except OSError:
+            pass
+        log(f"  ⚠ {why}（案の前の中身に戻した）: {f}")
+
+
 def parse_built(text: str) -> dict:
     m = re.search(r"```toml\s*\n(.*?)```", text, re.S)
     try:
@@ -953,6 +988,7 @@ def build(cfg: dict, env: dict, state: dict, date: str, log) -> dict:
             log("  段 2: 費用の上限に達した（残りは翌晩）")
             break
         before = changed_files(env)
+        snap = snapshot(env, before)                     # ⚠ 前から未コミットだったファイル（同じ晩の前の案が足した names.toml など）の中身
         prompt = base_prompt + "\n\n## 登録簿（この 1 本）\n\n```toml\n" + dump_idea(d) + "```\n"
         res = env["claude"](prompt, tools=tuple(b.get("tools") or ("Read", "Grep", "Glob", "Write", "Edit")),
                             max_turns=int(b.get("max_turns", 60)), budget=remaining, cwd=env["repo"])
@@ -960,11 +996,17 @@ def build(cfg: dict, env: dict, state: dict, date: str, log) -> dict:
         if res.get("model") and res["model"] not in out["models"]:
             out["models"].append(res["model"])
         new = sorted(changed_files(env) - before)
-        outside = [f for f in new if not allowed_path(cfg, _rel_root(f))]
+        again = retouched(env, snap)                     # その案が、前から未コミットだったファイルを書き換えた
+        outside = [f for f in new + again if not allowed_path(cfg, _rel_root(f))]
         d["build_attempts"] = int(d.get("build_attempts", 0)) + 1
         reason = None
+
+        def throw(why: str = "allowlist の外に書いたので捨てた", new=new, again=again, snap=snap) -> None:
+            discard(env, new, log, why=why)              # ⚠ その案の変更は全部捨てる（混ぜない）
+            restore(env, snap, again, log, why=why)      # ⚠ 前の案が先に触っていたファイルも、この案の前の中身へ
+
         if outside:
-            discard(env, new, log)                       # ⚠ その案の変更は全部捨てる（混ぜない）
+            throw()
             reason = "allowlist の外に書いた: " + ", ".join(outside[:5])
         else:
             built = parse_built(res["result"])
@@ -980,15 +1022,15 @@ def build(cfg: dict, env: dict, state: dict, date: str, log) -> dict:
             #    晩のコミット（`git add -A`）が作りかけを main に入れる。費用の上限に当たった回（結果が空 ＝ 途中まで書いて止まる）もここに来る
             if not exps:
                 reason = "出力に experiments が無い" + ("（" + "; ".join(res["errors"])[:160] + "）" if res.get("errors") else "")
-                discard(env, new, log, why="通らなかった案が書いたので捨てた")
+                throw("通らなかった案が書いたので捨てた")
             elif not tests:
                 reason = "tests/test_ideas_<id>.py が無い（「無い config は 1 ビットも変わらない」の 1 本が要る）"
-                discard(env, new, log, why="通らなかった案が書いたので捨てた")
+                throw("通らなかった案が書いたので捨てた")
             else:
                 rc, tail = env["tests"]([_rel_root(t) for t in tests] + ["tests/test_predict.py", "tests/test_trading_run.py", "tests/test_names.py", "tests/test_catalog.py"])
                 if rc != 0:
                     reason = "テストが落ちた: " + tail.strip().splitlines()[-1][:200] if tail.strip() else "テストが落ちた"
-                    discard(env, new, log, why="テストが落ちたので捨てた")
+                    throw("テストが落ちたので捨てた")
                 else:
                     d["experiments"], d["status"] = exps, "作成中"
                     write_idea(p, d)
@@ -1091,7 +1133,13 @@ def run_stage(cfg: dict, env: dict, state: dict, date: str, log, deadline: float
     write_queue(cfg, name, exps, budget, f"晩 {date}・案 {', '.join(picked) or '—'}・机上の持ち越し {len(state.get('pending_shapes') or [])}・数える {count}")
     out["queue"] = name
     log(f"  段 3: queue {name}（{len(exps)} 本・数える {count}・上限 {budget:.0f}s）")
-    st = env["queue"](name, log)
+    try:
+        st = env["queue"](name, log)
+    except SystemExit as e:                      # ⚠ 検証結果一覧の再生成が止まる形（`ail/names.py` の「名前の表記が決まっていない」など）。
+        # 2026-12-08 の晩はここで運転手ごと rc=1 で落ち、ログもコミットも無いまま未コミットが残って 18 晩止まった
+        out["error"] = f"queue {name} が止まった: {str(e)[:300] or 'SystemExit'}"
+        log(f"  ⚠ 段 3: {out['error']}")
+        st = rundb.load_queue(env["conn"], name) or {}       # 止まる前に済んだ実行は状態に残っている（cli.queue が実行の直後に書く）
     items = st.get("items") or []
     runs_by_exp = {i["experiment"]: i.get("run_dir") for i in items if i.get("status") == "done" and not i.get("leak")}
     out["done"] = sorted(runs_by_exp)
@@ -1108,7 +1156,7 @@ def run_stage(cfg: dict, env: dict, state: dict, date: str, log, deadline: float
         write_idea(p, d)
     state["pending_shapes"] = [e for e in (state.get("pending_shapes") or []) if e not in runs_by_exp]
     # 新しい実行の並べ替え検定の列を埋める（2026-11-13 利用者「Cも推す案で」）。⚠ 判定・n_trials は変えない（列 2 本の材料だけ）・落ちても止めない
-    if (cfg.get("run") or {}).get("perm_fill") and out["done"] and env.get("perm"):
+    if (cfg.get("run") or {}).get("perm_fill") and out["done"] and env.get("perm") and not out.get("error"):
         try:
             out["perm"] = env["perm"](int((cfg.get("run") or {}).get("perm_jobs", 8)), log)
             log(f"  段 3: 並べ替えの列 {out['perm'].get('done', 0)} ／ {out['perm'].get('todo', 0)} 本を埋めた")
@@ -1669,6 +1717,8 @@ def night(cfg: dict, env: dict, *, date: str | None = None, stages: tuple[int, .
         if 3 in stages and not parts.get("stopped") and not dry_run:
             try:
                 parts["run"] = run_stage(cfg, env, state, date, log, deadline=deadline)
+                if parts["run"].get("error"):    # ⚠ 壊れたままコミットしない ＝ 止まった晩として理由を残す（ログ・メール）。直すのは人
+                    parts["stopped"] = f"段 3: {parts['run']['error']}"
             except Exception as e:           # noqa: BLE001
                 parts["run_error"] = f"{type(e).__name__}: {e}"
                 log(f"⚠ 段 3 が落ちた: {parts['run_error']}")

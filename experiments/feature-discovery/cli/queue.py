@@ -190,6 +190,7 @@ def run_queue(name: str, *, dry_run: bool = False, restart: bool = False,
         item["seconds"] = round(clock() - t0, 1)
         item["run_dir"], item["error"] = run_dir, None if ok else tail[-800:]
         item["status"] = "done" if ok else "failed"
+        save_state(state)                               # ⚠ 済んだ実行は一覧の再生成より前に書く（再生成が SystemExit で止まっても、再開で 2 度回さない。2026-12-08）
         if ok:
             failures = 0
             # ⚠ **検証結果一覧は本番の実行の後だけ再生成する**（leak 対照は検証結果一覧に行が立たない）

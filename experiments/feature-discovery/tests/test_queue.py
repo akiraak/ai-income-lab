@@ -146,3 +146,21 @@ def test_実行の名前を最後の行から拾う():
     out = "fold 1: 訓練 100 / 検証 20\n→ 2026-09-16T10-00-00_x          # 実行の名前（記録は runs/research.sqlite）\n"
     assert queue.parse_run_dir(out) == "2026-09-16T10-00-00_x"
     assert queue.parse_run_dir("何も出なかった") is None      # ⚠ 失敗にはしない
+
+
+def test_一覧の再生成が止まっても_済んだ実行は_2_度回さない(q):
+    """⚠ 2026-12-08 の晩: 実行は回り終えたのに、検証結果一覧の再生成が SystemExit（`ail/names.py` の「名前の表記が決まっていない」）で止まり、
+    状態は `running` のまま残った ＝ 同じコマンドで再開すると同じ識別項目の実行がもう 1 つできる形だった。済んだ実行は再生成より前に書く。"""
+    path = _cfg(q)
+    r1 = Runner()
+
+    def boom():
+        raise SystemExit("⚠ 名前の表記が決まっていない数字の選び方・作り方: 'X'")
+
+    with pytest.raises(SystemExit):
+        queue.run_queue("q", runner=r1, ledger_writer=boom, log=lambda *a: None, config_path=path)
+    assert r1.calls == [(EXP, False)]
+    assert [(i["status"], i["run_dir"]) for i in queue.load_state("q")["items"]] == [("done", "runs/x1"), ("pending", None)]
+    r2 = Runner()                                  # 直してから同じコマンドで再開: 本番は回さず、leak 対照だけ
+    queue.run_queue("q", runner=r2, ledger_writer=lambda: 10, log=lambda *a: None, config_path=path)
+    assert r2.calls == [(EXP, True)]

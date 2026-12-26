@@ -676,3 +676,37 @@ def test_perm_columns_are_filled_after_stage3_and_failures_do_not_stop_the_night
     parts = devloop.night(cfg2, fake.env, date="2026-10-28", stages=(3,), log=lambda s: None)
     assert "SystemExit" in parts["run"]["perm_error"] and parts["run"]["done"] == ["dev_c"] and "run_error" not in parts
     assert parts["run"]["after"] is not None                                               # 後ろの処理まで進む
+
+
+def test_stage3_systemexit_does_not_kill_the_runner_and_nothing_is_committed(world):
+    """⚠ 2026-12-08 の晩: `cli.queue` は同じプロセスで動く ＝ 検証結果一覧の再生成の SystemExit がランナーごと落とした（rc=1・ログもコミットも無い）。
+    止まった晩として理由を残し（ログ・メール）、壊れたままコミットしない。止まる前に済んだ実行は状態から拾ってレジストリに結ぶ。"""
+    root, cfg, conn = world
+    from ail import rundb
+    for e in ("dev_a", "dev_b"):
+        (root / "config" / "experiment" / f"{e}.toml").write_text(f'name = "{e}"\n', encoding="utf-8")
+    _idea(root, "20261026-a", "作成中", 3, "小", ["dev_a"])
+    _idea(root, "20261026-b", "作成中", 3, "中", ["dev_b"])
+    fake = FakeEnv(root, conn)
+
+    def queue(name, log):                        # dev_a は回り終えて状態に書かれた → 一覧の再生成で止まる
+        fake.calls.append(("queue", name))
+        rundb.save_queue(conn, name, {"items": [
+            {"experiment": "dev_a", "leak": False, "status": "done", "run_dir": "2026-10-26T01-10-00_dev_a"},
+            {"experiment": "dev_a", "leak": True, "status": "pending", "run_dir": None},
+            {"experiment": "dev_b", "leak": False, "status": "pending", "run_dir": None}]})
+        raise SystemExit("⚠ 名前の表記が決まっていない数字の選び方・作り方: 'EW1 …'")
+
+    fake.env["queue"] = queue
+    perm_calls: list = []
+    fake.env["perm"] = lambda jobs, log: perm_calls.append(jobs) or {"todo": 0, "done": 0}
+    cfg = {**cfg, "run": {**(cfg.get("run") or {}), "perm_fill": True}}
+    logs: list[str] = []
+    parts = devloop.night(cfg, fake.env, date="2026-10-26", stages=(0, 3, 4), log=logs.append)
+    assert "名前の表記が決まっていない" in parts["run"]["error"] and parts["stopped"].startswith("段 3: queue dev_20261026 が止まった")
+    assert parts["run"]["done"] == ["dev_a"] and parts["run"]["failed"] == ["dev_b"] and perm_calls == []
+    assert "commit" not in parts and ("sh", ["git", "commit", "-q"]) not in fake.calls            # ⚠ 壊れたままコミットしない
+    a = tomllib.loads((root / "ideas" / "20261026-a.toml").read_text(encoding="utf-8"))
+    b = tomllib.loads((root / "ideas" / "20261026-b.toml").read_text(encoding="utf-8"))
+    assert a["status"] == "回した" and a["runs"] == ["2026-10-26T01-10-00_dev_a"] and b["status"] == "作成中"
+    assert "名前の表記が決まっていない" in (root / "log" / "2026-10-26.md").read_text(encoding="utf-8") and "select" in parts

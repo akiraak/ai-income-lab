@@ -1,7 +1,7 @@
 # 開発ループの登録簿（生成物）
 
 ⚠ **このファイルは生成物である。手で書き換えない。** 正本は `experiments/feature-discovery/config/ideas/*.toml`（rules.md 31-1）。
-生成 2026-12-26 14:18 PST ／ 検証結果一覧の n_trials 1302（＋ サンドボックスの検証数 18 ＝ 4 本。rules.md 31-7） ／ 登録簿 135 本（共有コード変更 60・回した 56・失敗 12・既出 5・案 1・登録 1）／ r 30%・N 5
+生成 2026-12-27 01:00 PST ／ 検証結果一覧の n_trials 1302（＋ サンドボックスの検証数 18 ＝ 4 本。rules.md 31-7） ／ 登録簿 135 本（共有コード変更 60・回した 56・失敗 13・既出 5・案 1）／ r 30%・N 5
 
 ⚠ 良し悪し・意味の有無の印は無い（利用者の指示 2026-10-24）。印は 手間・測れるか・触る場所 の 3 つ。「既出の疑い」は `key_shape` が検証結果一覧の予測モデル名に当たった数（印は人 ／ ループが付ける）。
 
@@ -139,7 +139,7 @@
 | `20261207-direct-position-policy` | 方向を当てず、費用を引いた損益が最大になる「持つ割合」を直接学ぶ | モデル | 外 | 0.35 | 参考あり（避ける） | 回した | 2026-12-07 01:01 PST | 6 | `own.direct-pos-mem.ridge.shared ／ own.direct-pos-nomem.ridge.shared` | 2 行（例 `own.direct-pos-mem.ridge.shared` ／ `own.direct-pos-nomem.ridge.shared`） | 中 | 測れる: 持つ日を変える形なので bp/fold の上乗せと、同じ分割点の行との対の差で読める。ただし「ずっと持つ」に潰れた fold は差が 0 になり、その fold では何も測っていない（保有日率を併記して分ける） | 新しいモジュールだけ |
 | `20261207-overnight-intraday-split` | 翌日のリターンを夜間（終値→始値）と日中（始値→終値）に分け、どちらの区間だけ持つかを決める | 執行 | 外 | 0.22 | 参考なし | 共有コード変更 | — | 3 | `own-seg.seg-skip.ridge.shared` | 0 | 中 | 測れる: 既定が両方持つ形なので持つ日が減るぶんの不利が小さく、区間を休む判断の損得が数百 bp/fold の単位で出る。費用の寄与は粗利と純利の差で分けて読める | 共有の経路: 売買のシミュレーターと検証方式の変種の識別項目（ail/validation・ail/catalog.py・ail/names.py） |
 | `20261207-paired-diff-power-map` | 対の差の検出力の地図: 同じ分割点の相手との差なら、どの大きさから見分けられるかを器ごとに測る | 物差し | 内 | 0.00 | 参考なし | 共有コード変更 | 2026-12-07 01:02 PST | 0 | `識別項目なし` | 0 | 小 | 測れる: 足した利益の大きさが分かっているので、検出率と誤検出率を直接数えられる。新しい検証を回さない | 新しいモジュールだけ |
-| `20261208-expert-trust-online` | 「持ち続ける」を初期値に置き、評価期間の中で実績を上げたゲートにだけ降りる権限を渡す | モデル | 外 | 0.22 | 参考あり（避ける） | 登録 | 2026-12-08 01:01 PST | 6 | `own.hedge-gates-mkt.ridge.shared ／ own.hedge-gates-sym.ridge.shared` | 0 | 中 | 測れる: 対の相手（土台差のゲート）は休む日が多く、持つ日が数割変われば差は数百 bp/fold になる。重みの更新そのものの効きは、動かさない基準線との差と日付を入れ替えた基準線の幅で読む。重みの順位と次の 20 日の損益の順位の相関は、売買の判定に関係なく直接数えられる | 新しいモジュールだけ |
+| `20261208-expert-trust-online` | 「持ち続ける」を初期値に置き、評価期間の中で実績を上げたゲートにだけ降りる権限を渡す | モデル | 外 | 0.22 | 参考あり（避ける） | 失敗 | 2026-12-08 01:01 PST | 6 | `own.hedge-gates-mkt.ridge.shared ／ own.hedge-gates-sym.ridge.shared` | 0 | 中 | 測れる: 対の相手（土台差のゲート）は休む日が多く、持つ日が数割変われば差は数百 bp/fold になる。重みの更新そのものの効きは、動かさない基準線との差と日付を入れ替えた基準線の幅で読む。重みの順位と次の 20 日の損益の順位の相関は、売買の判定に関係なく直接数えられる | 新しいモジュールだけ |
 | `20261208-overnight-intraday-hold` | 1 日を夜間と日中に割り、持つ時間帯を銘柄ごとに決める | 執行 | 外 | 0.30 | 参考なし | 共有コード変更 | — | 4 | `own.session-fixed.mean.each ／ own.session-split.ridge.shared` | 0 | 中 | 測れる: 毎日の切り替えは費用だけで数千 bp/fold の差になり、固定の形も休む区間の平均が数 bp/日あれば数百 bp/fold の差になる | 共有の経路: ail/validation のシミュレーター（2 区間の損益）と ail/catalog.py・ail/names.py の検証方式の変種 |
 | `20261208-partial-pool-ridge` | 全銘柄共通の係数と銘柄ごとのずれを同時に学ぶ（共通と銘柄別の中間の学習範囲） | モデル | 内 | 0.15 | 参考あり（組み合わせる） | 回した | 2026-12-08 01:01 PST | 6 | `own.ppool-sym20.ridge.shared ／ own.ppool-clu20.ridge.shared` | 0 | 小 | 測れる: 対の差は同じテーブル・同じ分割点の既存の行が相手なので、数百 bp/fold なら見える。それより小さい差は決着しないが、ずれが期間をまたいで残るか（相関）は 63 銘柄 × 35 列で直接数えられ、上乗せの検出限界に縛られない | 新しいモジュールだけ |
 | `20261208-sequential-stop-rule` | 検証を fold の順に進め、採るの可能性が消えた時点を記録する逐次判定の再計算 | ループ自身 | 内 | 0.00 | 参考なし | 共有コード変更 | 2026-12-08 01:02 PST | 0 | `なし` | 0 | 小 | 測れる: 上乗せの推定ではなく、記録済みの 1,000 行を超える判定の数え直しなので、検出限界の制約を受けない | 新しいモジュールだけ |
@@ -1710,7 +1710,7 @@ ail/ideas/ の仕組み（ail.bootstrap が読む ＝ registry に登録する�
 - 保留以上に要る効果の大きさ（先に書いた）: 単位は bp/fold（持つ日を変える形）。休む日が 1 割（約 40 日/fold）なら、取り逃す約 150 bp/fold と往復の費用を超えるために、休んだ日の平均リターンが 0 を数 bp/日 下回ることが要る【推測】。§2 の実測では、局面を完全に読めても損益分岐は 3.4〜5.1 bp/日 で、この案は損益が出てから重みを動かすぶん必ず遅れる。5 fold の符号がそろう見込みは低く、平均だけ正の保留は長い下げを含む fold が 1 つあれば出うる。
 - 似た過去の案（近さ・表示だけ）: 0.06 `20261207-boot-vote-hold` 訓練の日付を塊で引き直した多数のモデルの票で、降りる根拠がそろった日だけ降りる（回した） ／ 0.04 `20261205-refit63-in-detector` 先 10 ／ 20 日ゲートを、評価期間の中で 63 営業日ごとに学び直す検知器（検知器の中だけで学び直す）（回した） ／ 0.04 `20261126-rotate20-xsrank-top3rd` 常に全額を持ち、20 営業日ごとに「先 20 日の断面順位」で持つ銘柄を入れ替える（共有コード変更）
 - 参考にした記録: `docs/specs/experiments/dev-loop.md §13-2（メタラベル M1 は fold ごとに全部通すか全部止めるかの切り替えになった）` ／ `docs/specs/experiments/dev-loop.md §15-3・§15-4（拾えないのは読み手の側・損益分岐）` ／ `docs/specs/experiments/dev-loop/log/2026-12-07.md（boot-vote-hold の learn_if_null ＝ 確かさを直近の当たり外れから測る形）` ／ `docs/specs/experiments/feature-discovery/ledger.md（BV1・63 日ごと学び直し・NV1 の行）` ／ `experiments/feature-discovery/ail/ideas/i20261205_refit63_in_detector.py（評価期間の中で確定したラベルだけを使う決まり）`
-- 注記: 段 1 の出力の key_shape の原文: own.hedge-gates-mkt.ridge.shared@θ ／ own.hedge-gates-sym.ridge.shared@θ（θ ＝ 50 ／ 55 ／ 60。hedge-gates-mkt ／ hedge-gates-sym は [method] に足す新しい表記） ／ 段 2 1 回目: テストが落ちた: 2 failed, 121 passed, 42 warnings in 87.61s (0:01:27)
+- 注記: 段 1 の出力の key_shape の原文: own.hedge-gates-mkt.ridge.shared@θ ／ own.hedge-gates-sym.ridge.shared@θ（θ ＝ 50 ／ 55 ／ 60。hedge-gates-mkt ／ hedge-gates-sym は [method] に足す新しい表記） ／ 段 2 1 回目: テストが落ちた: 2 failed, 121 passed, 42 warnings in 87.61s (0:01:27) ／ 段 2 2 回目: 出力に experiments が無い（s). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.","type":"result","duration_ms":）
 
 ## `20261208-overnight-intraday-hold` 1 日を夜間と日中に割り、持つ時間帯を銘柄ごとに決める
 

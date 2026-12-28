@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import fnmatch
+import functools
 import glob
 import json
 import os
@@ -566,12 +567,14 @@ def model_names(usage) -> str:
     return " ＋ ".join(names)
 
 
-def _claude(prompt: str, *, tools: tuple[str, ...], max_turns: int, budget: float, cwd: str, timeout: float = 3600) -> dict:
+def _claude(prompt: str, *, tools: tuple[str, ...], max_turns: int, budget: float, cwd: str, timeout: float = 3600, model: str = "") -> dict:
     """`claude -p`（headless）を 1 度呼ぶ。⚠ `--max-budget-usd` に当たると結果は 1 文字も返らない（費用だけ払う ＝ dev-loop.md §1-1）。"""
     cmd = ["env", "-u", "CLAUDECODE", claude_bin(), "-p", prompt, "--output-format", "json",
            "--max-turns", str(int(max_turns)), "--max-budget-usd", f"{float(budget):g}", "--tools", ",".join(tools)]
     if tools:
         cmd += ["--allowedTools", ",".join(tools)]
+    if model:                                    # `[claude] model`。無ければ機械の会話用の設定のまま
+        cmd += ["--model", model]
     rc, out, err = _sh(cmd, cwd=cwd, timeout=timeout)
     try:
         d = json.loads(out) if out.strip() else {}
@@ -579,7 +582,7 @@ def _claude(prompt: str, *, tools: tuple[str, ...], max_turns: int, budget: floa
         d = {}
     errors = list(d.get("errors") or [])
     if rc and not errors:
-        errors.append((err or out).strip()[-300:] or f"rc={rc}")
+        errors.append(str(d.get("result") or "").strip()[:300] or (err or out).strip()[-300:] or f"rc={rc}")   # ⚠ 利用上限などの理由は result に入る
     return {"result": d.get("result") or "", "cost": float(d.get("total_cost_usd") or 0.0),
             "turns": int(d.get("num_turns") or 0), "errors": errors, "rc": rc, "model": model_names(d.get("modelUsage"))}
 
@@ -612,7 +615,8 @@ def default_env(cfg: dict, conn=None) -> dict:
         rc, out, err = _sh([py if os.path.exists(py) else sys.executable, "-m", "pytest", "-q", *targets], cwd=ROOT, timeout=1800)
         return rc, (out + err)[-3000:]
 
-    return {"root": ROOT, "repo": REPO, "sh": _sh, "claude": _claude, "queue": _queue_runner, "tests": _tests, "perm": perm_fill,
+    model = str((cfg.get("claude") or {}).get("model") or "")
+    return {"root": ROOT, "repo": REPO, "sh": _sh, "claude": functools.partial(_claude, model=model), "queue": _queue_runner, "tests": _tests, "perm": perm_fill,
             "conn": conn if conn is not None else rundb.connect(_runs.db_path()),
             "now": lambda: dt.datetime.now(SEATTLE),
             "mail": None}                    # 報告メールの送り手（None ＝ devloop_mail の既定 ＝ SMTP。テストの FakeEnv はこの項目を持たない ＝ 送らない）
@@ -997,6 +1001,12 @@ def build(cfg: dict, env: dict, state: dict, date: str, log) -> dict:
             out["models"].append(res["model"])
         new = sorted(changed_files(env) - before)
         again = retouched(env, snap)                     # その案が、前から未コミットだったファイルを書き換えた
+        if not new and not again and not res["cost"] and res.get("errors") and not parse_built(res["result"]):
+            # ⚠ `claude -p` が動かなかった（利用上限 ／ 起動の失敗）。案のせいではない ＝ 試した回数に数えない・残りの案も同じなので翌晩へ（2026-12-27 の晩は「失敗」にしていた）
+            why = "claude -p が動かなかった: " + "; ".join(res["errors"])[:200]
+            out["failed"].append({"id": d["id"], "reason": why, "status": d.get("status")})
+            log(f"  ⚠ {d['id']}: {why}（試した回数に数えない・残りは翌晩）")
+            break
         outside = [f for f in new + again if not allowed_path(cfg, _rel_root(f))]
         d["build_attempts"] = int(d.get("build_attempts", 0)) + 1
         reason = None

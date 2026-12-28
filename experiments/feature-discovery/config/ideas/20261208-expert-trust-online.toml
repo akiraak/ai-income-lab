@@ -13,7 +13,7 @@ prediction = "6 行のうち保留 1 行前後・採る 0。全銘柄で 1 組�
 effort = "中"
 measurable = "測れる: 対の相手（土台差のゲート）は休む日が多く、持つ日が数割変われば差は数百 bp/fold になる。重みの更新そのものの効きは、動かさない基準線との差と日付を入れ替えた基準線の幅で読む。重みの順位と次の 20 日の損益の順位の相関は、売買の判定に関係なく直接数えられる"
 touches = "新しいモジュールだけ"
-status = "失敗"
+status = "登録"
 frame = "外"
 p_hold = 0.22
 p_positive = 0.72
@@ -21,5 +21,5 @@ learn_if_null = "重みを動かさない基準線と差が無く、順位の相
 needed_effect = "単位は bp/fold（持つ日を変える形）。休む日が 1 割（約 40 日/fold）なら、取り逃す約 150 bp/fold と往復の費用を超えるために、休んだ日の平均リターンが 0 を数 bp/日 下回ることが要る【推測】。§2 の実測では、局面を完全に読めても損益分岐は 3.4〜5.1 bp/日 で、この案は損益が出てから重みを動かすぶん必ず遅れる。5 fold の符号がそろう見込みは低く、平均だけ正の保留は長い下げを含む fold が 1 つあれば出うる。"
 registered_at = "2026-12-08 01:01 PST"
 reference_mode = "避ける"
-notes = "段 1 の出力の key_shape の原文: own.hedge-gates-mkt.ridge.shared@θ ／ own.hedge-gates-sym.ridge.shared@θ（θ ＝ 50 ／ 55 ／ 60。hedge-gates-mkt ／ hedge-gates-sym は [method] に足す新しい表記） ／ 段 2 1 回目: テストが落ちた: 2 failed, 121 passed, 42 warnings in 87.61s (0:01:27) ／ 段 2 2 回目: 出力に experiments が無い（s). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.\",\"type\":\"result\",\"duration_ms\":）"
-build_attempts = 2
+notes = "段 1 の出力の key_shape の原文: own.hedge-gates-mkt.ridge.shared@θ ／ own.hedge-gates-sym.ridge.shared@θ（θ ＝ 50 ／ 55 ／ 60。hedge-gates-mkt ／ hedge-gates-sym は [method] に足す新しい表記） ／ 段 2 1 回目: テストが落ちた: 2 failed, 121 passed, 42 warnings in 87.61s (0:01:27)"
+build_attempts = 1

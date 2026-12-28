@@ -182,3 +182,35 @@ def test_rewriting_an_already_dirty_file_outside_the_allowlist_is_caught(repo):
     out = devloop.build(cfg, _env(repo_dir, root, {**FULL, "cli/run.py": "# 案が書き換えた\n"}, BUILT_OK), {}, "2026-10-26", lambda s: None)
     assert out["built"] == [] and "allowlist の外" in out["failed"][0]["reason"]
     assert shared.read_text(encoding="utf-8") == "# 人が触りかけ\n" and not (root / "ail" / "ideas" / "i20261026_x.py").exists()
+
+
+# --- 2026-12-27 の晩: `claude -p` が利用上限で動かなかっただけの案を「失敗」にした --------------------------------------
+
+
+def test_usage_limit_is_not_counted_as_an_attempt(repo):
+    """1 文字も書かず費用も 0 ＝ 案のせいではない。レジストリは変えず、残りの案も呼ばない。"""
+    repo_dir, root, cfg = repo
+    _idea(root, "20261026-y")
+    calls: list = []
+    env = _env(repo_dir, root, {}, "You've reached your limit", errors=["You've reached your limit"], calls=calls)
+    inner = env["claude"]
+    env["claude"] = lambda *a, **k: {**inner(*a, **k), "cost": 0.0, "rc": 1}
+    before = _doc(root)
+    out = devloop.build(cfg, env, {}, "2026-10-26", lambda s: None)
+    assert _doc(root) == before and out["built"] == [] and len(calls) == 1
+    assert "動かなかった" in out["failed"][0]["reason"] and out["failed"][0]["status"] == "登録"
+
+
+def test_claude_gets_the_configured_model_and_reports_the_limit_message(monkeypatch):
+    seen: list = []
+
+    def sh(cmd, cwd=None, timeout=None):
+        seen.append(cmd)
+        return 1, '{"is_error": true, "result": "You\'ve reached your limit", "total_cost_usd": 0}', ""
+
+    monkeypatch.setattr(devloop, "_sh", sh)
+    env = devloop.default_env({"claude": {"model": "claude-opus-5-6"}}, conn=object())
+    res = env["claude"]("p", tools=(), max_turns=1, budget=1.0, cwd=".")
+    assert seen[0][seen[0].index("--model") + 1] == "claude-opus-5-6" and res["errors"] == ["You've reached your limit"]
+    devloop.default_env({}, conn=object())["claude"]("p", tools=(), max_turns=1, budget=1.0, cwd=".")
+    assert "--model" not in seen[1]                 # 設定が無ければ今までと同じ

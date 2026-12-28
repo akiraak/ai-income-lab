@@ -95,4 +95,4 @@ write = ["config/ideas/", "config/experiment/dev_", "config/queue/dev_", "ail/id
 forbid = ["cli/run.py", "cli/predict.py", "cli/build.py", "ail/validation/", "ail/models/", "ail/features/", "ail/detectors/",
           "ail/selectors/", "ail/catalog.py", "ail/names.py", "../live-trading/", "../../dashboard/",
           "../../docs/specs/experiments/feature-discovery/rules.md", "../../docs/specs/experiments/feature-discovery/ledger.md",
-          "../../TODO.md", "../../CLAUDE.md"]
+          "../../TODO.md", "../../AGENTS.md", "../../CLAUDE.md"]

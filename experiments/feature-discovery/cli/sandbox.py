@@ -51,7 +51,7 @@ DROP_ENV = ("AIL_RESEARCH_DB", "AIL_DATA_DIR", "AIL_RUNS_DIR", "CLAUDECODE")
 # サンドボックスでも書いてはいけないパス（リポジトリ基準・fnmatch。プラン §2-3 の S6）
 FORBID = (
     "experiments/live-trading/*", "experiments/tastytrade-api-sample/*", "dashboard/*",
-    "TODO.md", "CLAUDE.md", "DONE.md", "run-*.sh", ".gitignore",
+    "TODO.md", "AGENTS.md", "CLAUDE.md", "DONE.md", "run-*.sh", ".gitignore",
     f"{FD}/config/devloop.toml", f"{FD}/cli/devloop*.py", f"{FD}/cli/sandbox.py", f"{FD}/devloop/*", f"{FD}/systemd/*",
     "docs/*",
 )

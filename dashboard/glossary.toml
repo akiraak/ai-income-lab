@@ -41,19 +41,19 @@ note = "このプロジェクトの決めごと。文書を読む前に知って
   [[section.term]]
   name = "机上で検証する"
   short = "2026-08-27 の方針。一次情報と試算で成立条件を判定するところまでを成果物とし、購入・出品・登録は行わない。"
-  doc = "CLAUDE.md"
+  doc = "AGENTS.md"
   where = "プロジェクトの目的"
 
   [[section.term]]
   name = "一次情報"
   short = "提供元そのものが出している情報（公表単価・規約・法令・仕様書）。まとめサイトや報道は二次で、隔離して扱う。"
-  doc = "CLAUDE.md"
+  doc = "AGENTS.md"
   where = "進め方"
 
   [[section.term]]
   name = "project-manager"
   short = "開発用の画面（8200）。この文書とタスクを見て、Claude Code へ依頼する。"
-  doc = "CLAUDE.md"
+  doc = "AGENTS.md"
   where = "開発管理画面"
 
   [[section.term]]
@@ -710,7 +710,7 @@ note = "管理画面の概要・全体の詳細・トレーダーの詳細に出
   [[section.term]]
   name = "識別名（旧: 鍵）"
   short = "変えるとつながらなくなる名前。トレーダーの設定のファイル名・実行の名前・ページの id。記録・URL・売買履歴はこれで引く。"
-  doc = "CLAUDE.md"
+  doc = "AGENTS.md"
   where = "ドキュメントの書き方 — 言葉の表"
   see = { label = "トレーダーのしくみ — 呼び名と識別名", tab = "system", item = "trader" }
 

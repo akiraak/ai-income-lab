@@ -15,7 +15,7 @@ AI を使って収入を稼ぐ方法を体系化し、**机上で検証する**�
 | [docs/specs/income-taxonomy.md](docs/specs/income-taxonomy.md) | 体系本体の入口。Phase 1〜5 の要約と結論 |
 | [docs/specs/experiments/](docs/specs/experiments/) | 手法ごとの調査・試算・判定の記録 |
 | [TODO.md](TODO.md) / [DONE.md](DONE.md) | タスク管理 |
-| [CLAUDE.md](CLAUDE.md) | プロジェクトの方針と作業ルール |
+| [AGENTS.md](AGENTS.md) | プロジェクトの方針と作業ルールの正本（[CLAUDE.md](CLAUDE.md) は `@AGENTS.md` で取り込むだけ） |
 
 ## 管理画面
 

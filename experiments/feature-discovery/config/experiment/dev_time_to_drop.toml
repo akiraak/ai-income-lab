@@ -1,0 +1,42 @@
+# ⚠ **開発ループのレジストリ `20261229-time-to-drop-hazard`（参考なし・枠の外）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261229-time-to-drop-hazard.toml`）。
+#    `trade_own_ridge_a` のコピー。違いは予測の作り方だけ: 「全部使う × Ridge（翌日の符号）」を、「今日の終値から一定幅下がるまでの残り日数」を
+#    ロジスティック回帰のハザードで学ぶ検知器 HZ1（`ail/ideas/i20261229_time_to_drop_hazard.py`）に替えた × θ 50 ／ 55 ／ 60 ＝ 3 検証。
+# ⚠ **テーブルは own_2018 を `features_from` で借りる**（13-8。作り直さない）＝ 対の相手 `trade_own_ridge_a` と同じテーブル・同じ分割点・同じ own の列。
+# ⚠ 下落幅 D ＝ 1.0 × σ20 × √20・上限 H ＝ 20 営業日・経過日数の区間 4 つはモジュールに固定（回す前に固定し、結果を見て変えない）。
+# ⚠ 訓練の末尾の行はパージで落とさず打ち切りとして扱う（ラベルは訓練分割の中の終値だけ ＝ パージは 1 日のまま）。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-29 01:02 PST）**。
+name = "dev_time_to_drop"
+dataset = "daily"
+horizon = 1                    # ⚠ 損益のラベルは 1 日のまま
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ テーブルは作り直さない（13-8）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = ["HZ1 先20日を大きな下落なしで過ごす確率（own・生存時間・学習・土台差）"]   # ail/ideas
+k = 16
+
+model = "ロジスティック回帰"   # ⚠ HZ1 はこの学習器だけを受ける
+baselines = ["常に上（ドリフト）", "直前リターンの符号"]
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）。結果を見て動かさない（rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

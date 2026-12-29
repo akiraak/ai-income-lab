@@ -1,0 +1,12 @@
+# ⚠ 開発ループ（2026-12-29 ステージ 2）。レジストリ 20261229-reentry-only-below-sma ・ 20261208-expert-trust-online ・ 20261229-time-to-drop-hazard。
+#    回すと決めたのは結果を見る前（registered_at は 2026-12-29 01:01 PST ／ 2026-12-08 01:01 PST ／ 2026-12-29 01:02 PST）。
+#    数: RE1 1 本 × θ 50 ／ 55 ／ 60 ＝ 3（基準線〔数えない〕＝ 規則だけ 1 本 ＋ 乱数で持つ 5 本）
+#      ＋ HG1 2 本 × θ 50 ／ 55 ／ 60 ＝ 6（基準線〔数えない〕＝ 重みを動かさない 1 本 ＋ 日付の入れ替え 10 本）
+#      ＋ HZ1 1 本 × θ 50 ／ 55 ／ 60 ＝ 3 ＝ 12。
+#    テーブルは作り直さない（features_from = trend_scales_1995 ／ trade_own_fwdmulti_a ／ own_2018）。
+experiments = ["dev_reentry_below_sma", "dev_expert_trust_online", "dev_time_to_drop"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 5400     # 見積り【推測】: RE1 は本番と leak で 2〜5 分（41 万行・Ridge を 1 fold に 12 回）＋ HG1 は 3〜6 分（ゲート 4 本 × 13 × 5 fold × 2）＋ HZ1 は 1〜4 分（ロジスティック回帰 4 本 × fold とゲートで 10 回 × 2）

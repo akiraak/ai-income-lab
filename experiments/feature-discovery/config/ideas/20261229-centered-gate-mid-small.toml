@@ -1,0 +1,25 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20261229-centered-gate-mid-small"
+date = "2026-12-29"
+title = "土台差の先 20 日ゲートを中位株 48 本と小型株 50 本に当て、休む時期が銘柄の集合をまたいで同じかを見る"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-opus-5-6", cost_usd = 1.665, turns = 16, source = "reference", refs = ["config/ideas/20261202-centered-gate-per-symbol.toml（question の保有日率 0.98 ／ 0.05・needed_effect）", "config/ideas/20261129-centered-gate-long1995.toml（structure・notes の段 2 の失敗）", "feature-discovery/ledger.md §0（保留 194 の内訳）・§1（識別項目）", "config/names.toml（集合の綴り midcap48）", "AGENTS.md（symbol-selection-widen と smallcap-stage2b の要約: 偽の歴史・気配の差・費用の式）"] }
+question = "土台差のゲートは大型株の表で、fold ごとに「ほぼ全部持つ ／ ほぼ全部休む」に偏った。同じゲートを変えずに、銘柄の重ならない 2 つの集合で学び直したとき、休む時期は同じ日付に重なるか。重なるなら読んでいるのは相場全体の時期、重ならないなら銘柄の側の情報ということになる。"
+structure = "既存の登録名 `H3 先20日ゲート（全列・学習・土台差）` を変えずに、既存の中位 48 本の表と小型 50 本の表へ `features_from` で当てる（新しい表は作らない）。`fwd_columns = own` で読む列を own だけに絞り、学習器は Ridge・学習範囲は shared。水準の種類は 集合 2 × θ 3（50 ／ 55 ／ 60）。大型株の既存の行との違いは識別項目の「集合」と、借りる表の「特徴量の層」。併記（数えない）: 日ごとの保有割合の 3 つの集合の間の相関（全期間 ／ fold の内側）・同じ保有日率の乱択ゲートとの差・各集合の「全部使う × Ridge」の行との対の差・費用 20bp に直したときの上乗せ（粗利と純利から式で引く）。leak 対照は表ごとに 1 本。"
+n_trials_planned = 6
+key_shape = ["own-cs-ll.h3-gate20-centered.ridge.shared~midcap48"]
+failure_modes = ["fold ごとの保有日率が 0 か 1 の近くに張り付き、日ごとの保有割合の相関が fold の内側では計算できない", "fold の間の偏りだけで全期間の相関が高く出て、同じ時期を読んでいるように見える（fold の内側の相関を主に読む）", "小型株は既定の費用 5bp が実際の気配の差より小さく、上乗せの符号が費用の置き方で変わる", "中位株の表にはティッカーの使い回しによる偽の歴史が残る銘柄があり、その銘柄の行が上がる割合 π をずらす", "借りる表に先 20 日のラベルの列が無く、検知器が終値から作り直す必要がある（無ければ回す前に止める）"]
+prediction = "日ごとの保有割合の相関は集合の間で 0.5 以上、fold の内側に限ると 0.2〜0.5。上乗せは θ 50 が 0 の近く、θ 55 ／ 60 は休む日が増えて負。fold の符号は割れ、同じ保有日率の乱択ゲートとの差は |t| < 2。leak は 2 つの表とも跳ねる。"
+effort = "小"
+measurable = "測れる: 休む時期の重なりは約 2,000 日の保有割合から直接数えられ、上乗せの検出限界に左右されない。対 B&H の上乗せは数百 bp/fold の差だけが読める"
+touches = "新しいモジュールだけ"
+status = "登録"
+frame = "内"
+p_hold = 0.3
+p_positive = 0.5
+learn_if_null = "上乗せに差が無くても、休む時期が 3 つの集合で重なれば、このゲートは銘柄ではなく相場全体の時期を読んでいると分かり、以後は銘柄ごとの判断をやめて全体で 1 つの判断にまとめて数える（検証の本数も減る）。重ならなければ、休む時期は集合ごとの学習の偶然に近いので、土台差の形をほかの期間や集合へ広げるのを止める。"
+needed_effect = "単位は bp/fold（持つ日を変える形）。保留以上には、休む日に取り逃すリターンを避けた下げが上回る必要がある。§2 の実測（大型株で半分の日を休む形）では取り逃しが 585〜878 bp/fold なので、休む日が 2 割なら約 230〜350 bp/fold を超える選び方が要る【推測: 日数の割合で割り引いた値】。完全に読めた場合の損益分岐 3.4〜5.1 bp/日 に対し、同じ読み手は局面を売買に写していないので、信号として届く見込みは低い。保留が出るとすれば、B&H 自体が弱い fold を休んだ場合になる。"
+registered_at = "2026-12-29 01:01 PST"
+reference_mode = "当てる"
+notes = "段 1 の出力の key_shape の原文: own-cs-ll.h3-gate20-centered.ridge.shared~midcap48@θ と own-cs-ll.h3-gate20-centered.ridge.shared~small50@θ（層と集合の部分は借りる表の既存の綴りに合わせる） ／ 段 2 1 回目: 出力に experiments が無い"
+build_attempts = 1

@@ -1,0 +1,52 @@
+# ⚠ **開発ループのレジストリ `20261230-crowding-forecast-rest`（参考なし・枠の外）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261230-crowding-forecast-rest.toml`）。
+#    `trade_own_ridge_a` のコピー。違いは予測の作り方だけ: 「全部使う × Ridge（翌日の符号）」を、「先 20 営業日の値動きの集中度（相関行列の第 1 主成分の割合）が
+#    訓練の上位 2 割に入るか」を日ごとに当てて、その間だけ全銘柄を休む検知器 CF1（`ail/ideas/i20261230_crowding_forecast_rest.py`）に替えた × θ 50 ／ 55 ／ 60 ＝ 3 検証。
+# ⚠ **テーブルは own_2018 を `features_from` で借りる**（13-8。作り直さない）＝ 対の相手 `trade_own_ridge_a` と同じテーブル・同じ分割点。使う列は own_ret_1 だけ。
+# ⚠ 観測期間 60 日・先 20 日・上位 2 割・入力 3 本はモジュールに固定（回す前に固定し、結果を見て変えない）。
+# ⚠ パージ 20 営業日は検知器の中（目的変数は訓練分割の中のリターンだけで作る ＝ 最後の 20 日は学習に入らない）。
+#    基準線（数えない）＝ 今日の集中度の規則だけ 1 本 ＋ 同じ休む日数の乱択 5 本 ＋ leak 対照の配線の確かめ 1 本（本番のテーブルでは常に持つ）。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-30 01:02 PST）**。
+name = "dev_crowding_forecast"
+dataset = "daily"
+horizon = 1                    # ⚠ 損益のラベルは 1 日のまま
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ テーブルは作り直さない（13-8）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = ["CF1 値動きが1つにまとまる時期を当てて休む（先20日の集中度・日ごと・学習）"]   # ail/ideas
+k = 16
+
+model = "ロジスティック回帰"   # ⚠ CF1 はこの学習器だけを受ける
+baselines = [
+  "常に上（ドリフト）", "直前リターンの符号",
+  "今日の集中度が訓練の上の2割なら休む（規則だけ）",
+  "集中度の予測で休む日を日付の向きにずらす（シード0）",
+  "集中度の予測で休む日を日付の向きにずらす（シード1）",
+  "集中度の予測で休む日を日付の向きにずらす（シード2）",
+  "集中度の予測で休む日を日付の向きにずらす（シード3）",
+  "集中度の予測で休む日を日付の向きにずらす（シード4）",
+  "翌日のリターンの日ごとの平均が負なら休む（leak対照の配線の確かめ・本番は常に持つ）",
+]
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）。結果を見て動かさない（rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

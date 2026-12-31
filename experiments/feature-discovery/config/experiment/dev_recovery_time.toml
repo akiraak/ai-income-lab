@@ -1,0 +1,47 @@
+# ⚠ **開発ループのレジストリ `20261230-recovery-time-hazard`（参考なし・枠の外）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261230-recovery-time-hazard.toml`）。
+#    `trade_own_ridge_a` のコピー。違いは予測の作り方だけ: 「全部使う × Ridge（翌日の符号）」を、「直近 60 日の高値を取り戻すまでの営業日数」を
+#    離散時間ハザードのロジスティック回帰 1 本で学ぶ検知器 RT1（`ail/ideas/i20261230_recovery_time_hazard.py`）に替えた × θ 50 ／ 55 ／ 60 ＝ 3 検証。
+# ⚠ **テーブルは own_2018 を `features_from` で借りる**（13-8。作り直さない）＝ 対の相手 `trade_own_ridge_a` と同じテーブル・同じ分割点・同じ own の列
+#    （検知器の中で下落率と経過日数の 2 本を own_ret_1 から足す）。
+# ⚠ 観測期間 60 日・先 20 営業日・経過日数の区間 5 つはモジュールに固定（回す前に固定し、結果を見て変えない）。
+# ⚠ パージ 20 営業日は検知器の中（較正の holdout の手前）。訓練の末尾の行は落とさず打ち切りとして扱う（ラベルは訓練分割の中の終値だけ）。
+#    基準線（数えない）＝ 入力を下落率だけにした同じハザード 1 本。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-30 01:02 PST）**。
+name = "dev_recovery_time"
+dataset = "daily"
+horizon = 1                    # ⚠ 損益のラベルは 1 日のまま
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ テーブルは作り直さない（13-8）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = ["RT1 直近60日の高値を先20日で取り戻す確率（own・生存時間・学習・較正）"]   # ail/ideas
+k = 16
+
+model = "離散時間ハザードのロジスティック回帰"   # ⚠ RT1 はこの学習器だけを受ける
+baselines = [
+  "常に上（ドリフト）", "直前リターンの符号",
+  "下落率だけで高値を取り戻す確率を当てる（先20日・生存時間）",
+]
+
+[trading]
+style = "threshold"
+thresholds = [50, 55, 60]      # ⚠ 事前固定（レジストリ）。結果を見て動かさない（rules.md 13-3）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

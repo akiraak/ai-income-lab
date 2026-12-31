@@ -1,0 +1,12 @@
+# ⚠ 開発ループ（2026-12-31 ステージ 2）。レジストリ 20261230-recovery-time-hazard ／ 20261231-strangers-train-gate20 ／ 20261231-unseen-day-rest。
+#    回すと決めたのは結果を見る前（registered_at 2026-12-30 01:02 PST ／ 2026-12-31 01:01 PST ／ 2026-12-31 01:02 PST）。
+#    数: RT1 1 本 × θ 50 ／ 55 ／ 60 ＝ 3（基準線〔数えない〕＝ 下落率だけの同じハザード 1 本）
+#        ＋ SG1 2 本 × θ 50 ／ 55 ／ 60 ＝ 6（基準線〔数えない〕＝ 63 本の行を引き直して行数だけそろえた形 2 × シード 5）
+#        ＋ UD1 2 本 × θ 50 ＝ 2（基準線〔数えない〕＝ 直近のボラティリティだけで休む規則 3 本）＝ 11。
+#    テーブルは作り直さない（features_from = own_2018。SG1 は既存の midcap_own ・ small_own とその leak も読む）。
+experiments = ["dev_recovery_time", "dev_strangers_train", "dev_unseen_day"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 9000     # 見積り【推測】: RT1 は本番と leak で 5〜15 分（行 × 区間を積んだ最大 40 万行 × 41 列のロジスティック回帰を fold ごとに 2 回 ＋ 下落率だけの軽い回帰）／ SG1 は最大 30 万行 × 36 列の Ridge だけで数分 ／ UD1 は学習なし（日ごとの相関行列と距離だけ）で 1〜2 分

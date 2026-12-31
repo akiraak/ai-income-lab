@@ -1,0 +1,50 @@
+# ⚠ **開発ループのレジストリ `20261231-unseen-day-rest`（参考なし・枠の外）**（rules.md 31 章・事前固定はレジストリ `config/ideas/20261231-unseen-day-rest.toml`）。
+#    `dev_strangers_train`（own_2018 を借りる形）のコピー。違いは検知器 ・ 基準線 ・ θ だけ: 市場全体の 1 日の姿（6 成分）が訓練のどの日からも遠い日に
+#    全銘柄を休む UD1 2 本（`ail/ideas/i20261231_unseen_day_rest.py`）× θ 50 ＝ 2 検証。
+# ⚠ **テーブルは own_2018 を `features_from` で借りる**（13-8。作り直さない）。読むのは own_ret_1 ・ own_vratio_20（基準線は own_vol_20）だけ。
+# ⚠ 買い% は 0 ／ 100 だけなので θ は 50 の 1 水準。ラベルは読まない（leak 対照だけ翌日の市場リターンを読む）。
+#    基準線（数えない）＝ 直近のボラティリティだけで休む規則 3 本（訓練の線 1 本 ＋ UD1 と同じ日数だけ休む 2 本）。
+# ⚠ 主に読むのは fold の符号・ボラティリティの基準線との差と、記録（calibration_f*）の休む日の割合 ・ かたまりの数 ・ 重なり。
+# ⚠ **回すと決めたのは結果を見る前（登録 2026-12-31 01:02 PST）**。
+name = "dev_unseen_day"
+dataset = "daily"
+horizon = 1                    # ⚠ 損益のラベルは 1 日のまま
+cost_bp = 5.0
+features_from = "own_2018"     # ⚠ テーブルは作り直さない（13-8）
+
+feature_layers = ["own"]
+targets = "all"
+
+horizon_min = 1440.0
+bar_minutes = 1440.0
+
+detectors = [                  # ail/ideas
+  "UD1 訓練のどの日からも遠い日は全銘柄を休む（断面6本・近傍10日までの距離・上の20分の1）",
+  "UD1 訓練のどの日からも遠い日は全銘柄を休む（断面6本・平均と共分散からの距離・上の20分の1）",
+]
+
+model = "規則（学習なし）"      # ⚠ 学習器の列を「規則」にするだけ（ail/ideas で登録・呼ばれたら止まる）
+baselines = [
+  "常に上（ドリフト）", "直前リターンの符号",
+  "直近20日の値動きが訓練の上の20分の1なら全銘柄を休む（規則だけ）",
+  "直近20日の値動きが大きい順に近傍10日までの距離と同じ日数だけ全銘柄を休む（対照）",
+  "直近20日の値動きが大きい順に平均と共分散からの距離と同じ日数だけ全銘柄を休む（対照）",
+]
+
+[trading]
+style = "threshold"
+thresholds = [50]              # ⚠ 事前固定（レジストリ）
+form = "shared"                # (A) 銘柄共通 1 本
+
+[validation]
+split = "walk_forward_dates"   # ⚠ fold の分割点は日付で決める（rules.md 13-6 の 1）
+folds = 5
+purge = true
+embargo_bars = 0
+seed = 0
+
+[features]
+ex_lag_days = 1
+ex_zero_fill = ["usgs"]
+ex_transforms = ["d1", "z20"]
+ex_max_stale_days = 7

@@ -1,0 +1,9 @@
+# ⚠ 開発ループ（2027-01-01 ステージ 2）。レジストリ 20270101-money-weighted-calib。
+#    回すと決めたのは結果を見る前（registered_at 2027-01-01 01:01 PST）。
+#    数: MW1 2 本 × θ 50 ／ 55 ／ 60 ＝ 6。テーブルは作り直さない（features_from = trade_own_fwdmulti_a とその leak）。
+experiments = ["dev_money_weighted_calib"]
+
+leak = true
+ledger = true
+max_failures = 1
+time_budget_s = 1800     # 見積り【推測】: 本番と leak で 1 分前後（既存の H1 ／ H4 と同じ Ridge ＋ 1 変数の較正をもう 1 回）

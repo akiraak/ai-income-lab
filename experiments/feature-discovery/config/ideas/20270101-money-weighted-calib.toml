@@ -1,0 +1,27 @@
+# ⚠ 開発ループの登録簿（rules.md 31-1）。cli.devloop が書く。status が 登録 より先なら structure ／ prediction ／ n_trials_planned ／ key_shape を直さない（直すなら新しい id）
+id = "20270101-money-weighted-calib"
+date = "2027-01-01"
+title = "ゲートの較正を「上がる回数の割合」から「上がる金額の割合」に替える"
+kind = "モデル"
+origin = { r_pct = 30, n_per_night = 5, prompt = "ideate_ref", contract = 4, model = "claude-opus-5-6", cost_usd = 1.646, turns = 16, source = "reference", refs = ["horizon-roles-trader.md（§2-1 の単体の表と、fold 2・4・5 の保有日率の注記）", "experiments/feature-discovery/ail/detectors/fwd.py（forward_gate と center_by_base）", "config/ideas/20261207-direct-position-policy.toml（structure。違いの確認）"] }
+question = "いまのゲートの買い% は「先 W 日で上がる回数の割合」なので、下がる回数が多くても上がるときの幅が大きい時期（急落の後の戻りなど）を 50 未満と読んで休む。同じ予測値のまま、較正だけを値動きの大きさで重み付けすると、休む日と上乗せは変わるか。"
+structure = "検知器を ail/ideas に 1 つ足す（先 W 日ごとに登録名を分ける）。学習器・列（own 35 列・fwd_columns = own）・標準化・パージつきの末尾 holdout は、既存の H1 ／ H4 のゲートと同じ。替えるのは較正の 1 か所だけで、ロジスティック回帰の各行の重みを、その行の先 W 日の累積リターンの絶対値にする（平均 1 に割り直す・上限なし・正則化は既存の較正にそろえる）。買い% は「上がる側の金額 ÷（上がる側 ＋ 下がる側の金額）」の推定になり、50 は期待リターン 0 の点に当たる。水準の種類 ＝ 先の期間 2 種類（既存の登録名のうち、元の 10 日と最も長い 40 日）× θ 50 ／ 55 ／ 60。対の相手 ＝ 同じテーブル・同じ分割点の、重みなしの H1 ／ H4 の行（既存の行と予測値が一致することをテストで見る）。既存の direct-position-policy との違い ＝ あちらは持つ割合そのものを損益で学び直す案で、予測値も変わる。この案は予測値を 1 つも変えず、買い% への写し方だけを替える。併記（採否に使わない）＝ fold ごとの較正の係数（重みあり ／ なし）、片方だけが持つ日の数とその日の平均リターン、重みの上位 1% の行が重みの合計に占める割合。leak 対照は 2 期間とも並べる。新しいテーブルは作らず、y_fwd_10 と y_fwd_40 を持つ既存のテーブルを features_from で借りる。"
+n_trials_planned = 6
+key_shape = ["own-trend.fwd10-gate-money.ridge.shared"]
+failure_modes = ["重みが 2020 年や 2022 年の数十日に集中し、較正の係数が少数の日だけで決まる（上位 1% の占有率で見る）", "上がる金額の割合がどの予測値でも 50 を超え、全 fold で買ったままになって B&H と同じ行になる", "末尾の holdout が下げの時期に当たった fold で傾きの符号が反転し、重み付けがその反転を強める", "既存の較正と正則化や初期値がずれ、重みの効果ではなく較正の実装の差を測る（重みを全部 1 にすると既存の買い% に戻ることをテストで見る）"]
+prediction = "θ 50 では持つ日の割合が上がり、既存の H1 ／ H4 で休みが多かった fold 1 と 3 の差がいちばん動く。fold 2 ／ 4 ／ 5 はもともとほぼ持ったままなので、差はほぼ 0。対の差は 6 組とも |t| < 2。θ 60 は fold で符号が割れる。leak は 2 期間とも跳ねる。"
+effort = "小"
+measurable = "測れる: 対の差は同じ予測値・同じ分割点なので、較正の違いで売買が変わった日だけから出る。上乗せそのものは数百 bp/fold より小さければ決着しないが、片方だけが持つ日の数と平均リターンは読める"
+touches = "新しいモジュールだけ"
+status = "回した"
+frame = "内"
+p_hold = 0.45
+p_positive = 0.5
+learn_if_null = "持つ日が変わったのに上乗せが変わらなければ、休みすぎの原因は回数と金額の取り違えではなく、予測値の並びに情報が無いことだと絞れる。その場合、較正をいじる案は止め、予測値の並びを変える案（ラベル・列）だけを残す。持つ日がほとんど変わらなければ、この期間では回数で見ても金額で見ても 50 の位置が同じだと分かり、θ 50 を損益の分かれ目として読んでよいことになる。"
+needed_effect = "保留以上には、対 B&H の平均が 0 bp/fold を超えればよい。既存の θ 50 は H1 が −58・H4 が +77 bp/fold なので、H1 は約 60 bp/fold の改善で届き、H4 は同じ水準を保てば届く。ただし §2 の検出力の実測では、この読み手（own × Ridge ＋ 較正）は 8.3 bp/日 の続く信号もほとんど拾えていない。保留が出ても情報の証拠にはならず、採る（5 fold 全部で正）に届く見込みは小さい。"
+registered_at = "2027-01-01 01:01 PST"
+reference_mode = "避ける"
+notes = "段 1 の出力の key_shape の原文: own-trend.fwd10-gate-money.ridge.shared@θ と own-trend.fwd40-gate-money.ridge.shared@θ（θ ＝ 50 ／ 55 ／ 60。fwd10-gate-money ／ fwd40-gate-money は [method] に足す新しい表記）"
+runs = ["2027-01-01T01-07-50_dev_money_weighted_calib"]
+build_attempts = 1
+experiments = ["dev_money_weighted_calib"]
